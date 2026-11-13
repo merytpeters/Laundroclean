@@ -129,7 +129,7 @@ export default function BookingModal() {
 
         dailyFulfilledOrders: statsBookingData.filter(
             (booking) =>
-                booking.status === "COMPLETED" &&
+                booking.status === "CUSTOMER_PICKED_UP_FROM_POINT" || booking.status === "COMPLETED" || booking.status === "DELIVERED" &&
                 isToday(booking.transactions?.[0]?.paidAt)
         ).length,
     };
