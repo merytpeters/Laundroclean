@@ -59,7 +59,7 @@ export default function StaffDashboard() {
             {activeMenu === "bookings" && <BookingModal />}
             {activeMenu === "delivery" && <DeliveryModal />}
             {activeMenu === "services" && <StaffServicesModal />}
-            {activeMenu === "calendar" && <CalendarModal id="" title="" start="" end="" allDay/>}
+            {activeMenu === "calendar" && <CalendarModal />}
             {activeMenu === "payment" && <PaymentModal user={authUser} bookingId={bookingId} bookingUserId={bookingUserId} amount={amount} currency={currency}/>}
             {activeMenu === "promotions" && <CompanyUserPromotionsUI />}
             {

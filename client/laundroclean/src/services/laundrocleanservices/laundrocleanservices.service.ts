@@ -138,7 +138,7 @@ export async function adminRestoreServiceById(serviceId: string): Promise<ApiRes
   return res
 }
 
-export async function adminRestoreMuulitpleServices(payload: ActivateOrDeactivateServicesPayload): Promise<ApiResponse<ActivatedOrDeactivatedServicesResponse> | null> {
+export async function adminRestoreMulitpleServices(payload: ActivateOrDeactivateServicesPayload): Promise<ApiResponse<ActivatedOrDeactivatedServicesResponse> | null> {
   const res = await adminApi.restoreMultipleServices(payload);
 
   if (!res.success || !res.data || !res.message) return null;

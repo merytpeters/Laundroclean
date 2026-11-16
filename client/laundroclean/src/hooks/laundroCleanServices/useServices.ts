@@ -8,7 +8,7 @@ import {
     adminSearchAllServicesService,
     adminDeactivateMultipleServices,
     adminGetActiveorInactiveServiceByIdServices,
-    adminRestoreMuulitpleServices,
+    adminRestoreMulitpleServices,
     adminRestoreServiceById,
     clientGetServicesService,
     clientGetServiceByIdService,
@@ -188,7 +188,7 @@ export function useReactiveServices() {
         mutationFn: async ({ idPayload }: ActivateOrDeactivateVariables) => {
             if (authUser?.type === "COMPANYUSER") {
                 if (authUser.uiRole === "ADMIN") {
-                    return adminRestoreMuulitpleServices(idPayload)
+                    return adminRestoreMulitpleServices(idPayload)
                 }
             }
         },
