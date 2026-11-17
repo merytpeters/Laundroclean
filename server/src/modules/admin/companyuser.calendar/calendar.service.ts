@@ -55,7 +55,21 @@ const getStaffCalendar = async (where: StaffCalendarWhereUnique, includeTimeSlot
 	const whereObj = normalizeWhere(where);
 	const calendar = await prisma.staffCalendar.findUnique({
 		where: whereObj,
-		...(includeTimeSlots ? { include: { timeSlots: true } } : {}),
+		...(includeTimeSlots ? {
+			include: {
+				timeSlots: {
+					include: {
+						bookings: {
+							select: {
+								id: true,
+								customBookingId: true,
+								status: true,
+							},
+						}
+					}
+				}
+			}
+		} : {}),
 	});
 	return calendar;
 };
@@ -64,7 +78,21 @@ const listStaffCalendars = async (params: { userId?: string; date?: Date } = {})
 	const where: any = {};
 	if (params.userId) where.userId = params.userId;
 	if (params.date) where.date = params.date;
-	const data = await prisma.staffCalendar.findMany({ where, include: { timeSlots: true }, orderBy: { date: 'asc' } });
+	const data = await prisma.staffCalendar.findMany({
+		where, include: {
+			timeSlots: {
+				include: {
+					bookings: {
+						select: {
+							id: true,
+							customBookingId: true,
+							status: true,
+						},
+					}
+				}
+			}
+		}, orderBy: { date: 'asc' }
+	});
 	return data;
 };
 
@@ -115,14 +143,35 @@ const createTimeSlot = async (data: TimeSlotCreateInput): Promise<TimeSlot> => {
 
 const getTimeSlot = async (where: TimeSlotWhereUnique, includeBookings = false): Promise<TimeSlot | null> => {
 	const whereObj = normalizeWhere(where);
-	const slot = await prisma.timeSlot.findUnique({ where: whereObj, include: includeBookings ? { bookings: true, staffCalendar: true } : { staffCalendar: true } });
+	const slot = await prisma.timeSlot.findUnique({
+		where: whereObj, include: includeBookings ? {
+			bookings: {
+				select: {
+					id: true,
+					customBookingId: true,
+					status: true,
+				},
+			}, staffCalendar: true
+		} : { staffCalendar: true }
+	});
 	return slot;
 };
 
 const listTimeSlots = async (params: { staffCalendarId?: string; date?: Date } = {}) => {
 	const where: any = {};
 	if (params.staffCalendarId) where.staffCalendarId = params.staffCalendarId;
-	const data = await prisma.timeSlot.findMany({ where, orderBy: { startTime: 'asc' } });
+	const data = await prisma.timeSlot.findMany({
+		where, include: {
+			bookings: {
+				select: {
+					id: true,
+					customBookingId: true,
+					status: true,
+				},
+			}
+		},
+		orderBy: { startTime: 'asc' }
+	});
 	return data;
 };
 

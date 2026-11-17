@@ -18,10 +18,14 @@ export type TimeSlotsDto = {
     createdAt?: string;
     updatedAt?: string;
     deletedAt?: string;
+    bookings: {
+        customBookingId: string;
+        status: boolean;
+    }[];
 };
 
 type timeSlots = {
-    timeSlots?: TimeSlotsDto[]
+    timeSlots?: TimeSlotsDto[];
 }
 
 export type CalendarRowWithTimeSlotsDto = CalendarRowDto & timeSlots
