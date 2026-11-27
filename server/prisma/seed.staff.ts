@@ -7,6 +7,22 @@ import prisma from '../src/config/prisma.js';
  * the account is verified and does not require a password change.
  * STAFF_EMAIL / STAFF_PASSWORD must be set in .env.
  */
+const STAFF_PERMISSIONS = [
+  'user:view',
+  'booking:view',
+  'booking:create',
+  'booking:update',
+  'bookingstatus:update',
+  'service:view',
+  'calendar:view',
+  'calendar:create',
+  'calendar:update',
+  'timeslot:view',
+  'timeslot:create',
+  'timeslot:update',
+  'payment:view',
+];
+
 async function seedStaff() {
   const STAFF_EMAIL = process.env.STAFF_EMAIL;
   const STAFF_PASSWORD = process.env.STAFF_PASSWORD;
@@ -17,25 +33,11 @@ async function seedStaff() {
 
   const staffRole = await prisma.companyRoleTitle.upsert({
     where: { title: 'STAFF' },
-    update: {},
+    update: { level: 8, permissions: STAFF_PERMISSIONS },
     create: {
       title: 'STAFF',
       level: 8,
-      permissions: [
-        'user:view',
-        'booking:view',
-        'booking:create',
-        'booking:update',
-        'bookingstatus:update',
-        'service:view',
-        'calendar:view',
-        'calendar:create',
-        'calendar:update',
-        'timeslot:view',
-        'timeslot:create',
-        'timeslot:update',
-        'payment:view',
-      ],
+      permissions: STAFF_PERMISSIONS,
     },
   });
 
