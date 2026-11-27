@@ -39,13 +39,29 @@ router.post(
 router.post(
     '/forgot-password',
     authLimiter,
+    validate(AuthValidation.forgotPasswordSchema),
     emailController.requestPasswordReset
 );
 
 router.post(
     '/reset-password',
     authLimiter,
+    validate(AuthValidation.resetPasswordSchema),
     authController.resetPassword
+);
+
+router.post(
+    '/verify-email',
+    authLimiter,
+    validate(AuthValidation.verifyEmailSchema),
+    authController.verifyEmail
+);
+
+router.post(
+    '/resend-verification',
+    authLimiter,
+    validate(AuthValidation.resendVerificationSchema),
+    authController.resendVerification
 );
 
 router.post(

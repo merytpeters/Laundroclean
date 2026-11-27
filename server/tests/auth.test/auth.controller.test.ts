@@ -8,8 +8,22 @@ import { TokenType } from '@prisma/client';
 // Mocks for token and auth services used by the controller
 const mockFindToken = jest.fn() as jest.MockedFunction<() => Promise<any | null>>;
 const mockUpdateToken = jest.fn() as jest.MockedFunction<() => Promise<void>>;
+const mockCreateVerificationToken = jest.fn() as jest.MockedFunction<() => Promise<any>>;
+const mockInvalidateUserTokens = jest.fn() as jest.MockedFunction<() => Promise<void>>;
 (jest as any).unstable_mockModule('../../src/modules/token/token.service', () => ({
-    default: { findToken: mockFindToken, updateToken: mockUpdateToken },
+    default: {
+        findToken: mockFindToken,
+        updateToken: mockUpdateToken,
+        createVerificationToken: mockCreateVerificationToken,
+        invalidateUserTokens: mockInvalidateUserTokens,
+    },
+}));
+
+const mockSendVerificationEmail = jest.fn() as jest.MockedFunction<() => Promise<void>>;
+(jest as any).unstable_mockModule('../../src/modules/emailService/email.service', () => ({
+    default: jest.fn().mockImplementation(() => ({
+        sendVerificationEmail: mockSendVerificationEmail,
+    })),
 }));
 
 // Mock auth.service functions (registerUser, loginUser, updateUser) so controller tests are isolated
@@ -29,8 +43,15 @@ const mockLogoutUser = jest.fn().mockImplementation(async () => (
 ));
 
 const mockUpdateUser = jest.fn() as jest.MockedFunction<() => Promise<any>>;
+const mockFindUserByEmail = jest.fn() as jest.MockedFunction<() => Promise<any | null>>;
 (jest as any).unstable_mockModule('../../src/modules/auth/auth.service', () => ({
-    default: { registerUser: mockRegisterUser, loginUser: mockLoginUser, updateUser: mockUpdateUser, logoutUser: mockLogoutUser},
+    default: {
+        registerUser: mockRegisterUser,
+        loginUser: mockLoginUser,
+        updateUser: mockUpdateUser,
+        logoutUser: mockLogoutUser,
+        findUserByEmail: mockFindUserByEmail,
+    },
 }));
 
 
@@ -47,6 +68,11 @@ describe('Auth Controller', () => {
     beforeEach(async () => {
         // await prisma.token.deleteMany();
         // await prisma.user.deleteMany();
+
+        mockCreateVerificationToken.mockReset();
+        mockCreateVerificationToken.mockResolvedValue({ value: 'verification-token' });
+        mockSendVerificationEmail.mockReset();
+        mockSendVerificationEmail.mockResolvedValue(undefined);
 
         adminRole = await prisma.companyRoleTitle.upsert({
             where: { title: 'ADMIN' },
@@ -296,6 +322,7 @@ describe('Auth Controller', () => {
             mockUpdateUser.mockReset();
             mockRegisterUser.mockReset();
             mockLoginUser.mockReset();
+            mockInvalidateUserTokens.mockReset();
         });
 
         it('returns 403 for invalid or expired token', async () => {
@@ -322,6 +349,7 @@ describe('Auth Controller', () => {
                 userId: 42,
                 expiresAt: new Date(Date.now() + 60 * 60 * 1000),
                 type: TokenType.RESET,
+                valid: true,
             } as any;
 
             mockFindToken.mockResolvedValue(tokenRecord);
@@ -339,7 +367,7 @@ describe('Auth Controller', () => {
                 expect.objectContaining({ password: expect.any(String), updatedAt: expect.any(Date) })
             );
 
-            expect(mockUpdateToken).toHaveBeenCalledWith({ id: tokenRecord.id }, { valid: false });
+            expect(mockInvalidateUserTokens).toHaveBeenCalledWith(tokenRecord.userId, TokenType.RESET);
 
             expect(res.status).toHaveBeenCalledWith(200);
             expect(res.json).toHaveBeenCalledWith(

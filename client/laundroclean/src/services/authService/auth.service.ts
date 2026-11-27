@@ -1,10 +1,15 @@
 import { adminApi } from 'src/lib/api/adminApi';
 import { authApi } from 'src/lib/api/authApi';
 import { mapUser } from 'src/types/users/user.dto';
-import { RegisterPayload, LoginPayload, AuthSession, ForgotPasswordPayload, ResetPasswordPayload } from 'src/types/auth/auth';
+import { RegisterPayload, LoginPayload, AuthSession, ForgotPasswordPayload, ResetPasswordPayload, VerifyEmailPayload, ResendVerificationPayload } from 'src/types/auth/auth';
 import { User } from 'src/types/users/user';
 
-export async function registerUserService(payload: RegisterPayload): Promise<{ user: User; message: string } | null> {
+export async function registerUserService(payload: RegisterPayload): Promise<{
+    user: User;
+    message: string;
+    warning?: string;
+    defaultPassword?: string;
+} | null> {
     const api =
         payload.type === "CLIENT"
             ? authApi
@@ -23,7 +28,9 @@ export async function registerUserService(payload: RegisterPayload): Promise<{ u
 
     return {
         user,
-        message
+        message,
+        warning: res.warning,
+        defaultPassword: res.data.defaultPassword,
     }
 }
 
@@ -76,6 +83,26 @@ export async function resetPasswordService(payload: ResetPasswordPayload): Promi
     return {
         message
     }
+}
+
+export async function verifyEmailService(payload: VerifyEmailPayload): Promise<{ message: string }> {
+    const res = await authApi.verifyEmail(payload);
+
+    if (!res.success) {
+        throw new Error(res.message || "Email verification failed");
+    }
+
+    return { message: res.message ?? "Email verified successfully" };
+}
+
+export async function resendVerificationService(payload: ResendVerificationPayload): Promise<{ message: string }> {
+    const res = await authApi.resendVerification(payload);
+
+    if (!res.success) {
+        throw new Error(res.message || "Failed to resend verification email");
+    }
+
+    return { message: res.message ?? "Verification email sent" };
 }
 
 export async function logoutService(): Promise<string | null> {

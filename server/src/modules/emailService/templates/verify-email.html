@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+
+{{ super() }}
+<section>
+    <span>Thanks for signing up for {{ appName }}. Please verify your email address to activate your account.</span>
+</section>
+
+<section>
+    <a href="{{verificationUrl}}">
+    <button class="btn"> Verify my email </button>
+    </a>
+</section>
+
+<section>
+    <span>If you did not create this account, you can safely ignore this email.</span>
+</section>
+{% endblock %}

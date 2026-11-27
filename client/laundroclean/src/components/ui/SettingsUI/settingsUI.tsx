@@ -19,6 +19,8 @@ interface SettingsUIProps {
     profile?: ProfileDto;
 }
 
+type PasswordFormValues = ChangePasswordPayload & { confirmPassword: string };
+
 export default function SettingsUI({ user, profile}: SettingsUIProps) {
     const [isEditing, setIsEditing] = useState(false);
     const updateProfileMutation = useUpdateProfile();
@@ -142,15 +144,21 @@ export default function SettingsUI({ user, profile}: SettingsUIProps) {
         softDeleteAccountMutation.mutate();
     }
 
-    const passwordFormData = useForm<ChangePasswordPayload>({
+    const passwordFormData = useForm<PasswordFormValues>({
         defaultValues: {
             currentPassword: "",
             newPassword: "",
+            confirmPassword: "",
         }
     })
 
-    const handlePasswordChange = (values: ChangePasswordPayload) => {
-        changePasswordMutation.mutate(values);
+    const handlePasswordChange = (values: PasswordFormValues) => {
+        if (values.newPassword !== values.confirmPassword) {
+            toast.error("Passwords do not match");
+            return;
+        }
+        const { confirmPassword: _confirmPassword, ...payload } = values;
+        changePasswordMutation.mutate(payload);
     }
 
     const remoteAvatarUrl = profile?.avatarUrl
@@ -358,7 +366,7 @@ export default function SettingsUI({ user, profile}: SettingsUIProps) {
                                 <span className={styles.formitem}>
                                     <label htmlFor="">New Password</label>
                                     <span className={styles.passwordWrapper}>
-                                        <input type={isPassword ? (showPassword ? "text" : "password") : ""} />
+                                        <input type={isPassword ? (showPassword ? "text" : "password") : ""} {...passwordFormData.register("newPassword")} />
                                         {isPassword && (
                                             <button
                                                 type="button"
@@ -374,7 +382,7 @@ export default function SettingsUI({ user, profile}: SettingsUIProps) {
                                 <span className={styles.formitem}>
                                     <label htmlFor="">Confirm new Password</label>
                                     <span className={styles.passwordWrapper}>
-                                        <input type={isPassword ? (showPassword ? "text" : "password") : ""} />
+                                        <input type={isPassword ? (showPassword ? "text" : "password") : ""} {...passwordFormData.register("confirmPassword")} />
                                         {isPassword && (
                                             <button
                                                 type="button"

@@ -1,6 +1,7 @@
 import authService from './auth.service.js';
 import tokenService from '../token/token.service.js';
-import type { SignupSchema, LoginSchema, ResetPasswordSchema } from '../../validation/auth/auth.validation.js';
+import type { SignupSchema, LoginSchema, ResetPasswordSchema, VerifyEmailSchema, ResendVerificationSchema } from '../../validation/auth/auth.validation.js';
+import EmailService from '../emailService/email.service.js';
 import asyncHandler from '../../utils/asyncHandler.js';
 import authUtils from './auth.utils.js';
 import { TokenType } from '@prisma/client';
@@ -33,6 +34,8 @@ const accessTokenCookieOptions = {
     maxAge: Number(ms(config.ACCESS_TOKEN_EXPIRES || '30m')),
 };
 
+const emailService = new EmailService();
+
 const getCookieValue = (cookieHeader: string | undefined, key: string): string | null => {
     if (!cookieHeader) return null;
 
@@ -57,13 +60,25 @@ const clientRegister = asyncHandler(async (req, res) => {
 
     res.cookie('refreshToken', refreshToken, refreshTokenCookieOptions);
 
+    let warning: string | undefined;
+    try {
+        const issued = await tokenService.createVerificationToken(savedUser.id);
+        const verificationUrl = `${config.CLIENT_URL}/verify-email?token=${issued.value}`;
+        const firstName = savedUser.firstName || savedUser.email.split('@')[0] || 'there';
+        await emailService.sendVerificationEmail(savedUser.email, firstName, verificationUrl);
+    } catch (error) {
+        console.error('Failed to send verification email:', error);
+        warning = 'Account created, but the verification email could not be sent. You can resend it from the login page.';
+    }
+
     res.status(201).json({
         success: true,
         data: {
             user: savedUser,
             accessToken,
         },
-        message: 'Account created successfully'
+        message: 'Account created successfully. Please check your email to verify your account.',
+        ...(warning ? { warning } : {}),
     });
 });
 
@@ -124,7 +139,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     const { token, password }: ResetPasswordSchema = req.body;
 
     const tokenRecord = await tokenService.findToken(token);
-    if (!tokenRecord || tokenRecord.expiresAt < new Date() || tokenRecord.type !== TokenType.RESET) {
+    if (!tokenRecord || !tokenRecord.valid || tokenRecord.expiresAt < new Date() || tokenRecord.type !== TokenType.RESET) {
         return res.status(403).json({
             success: false,
             message: 'Invalid or expired token'
@@ -133,14 +148,59 @@ const resetPassword = asyncHandler(async (req, res) => {
 
     await authService.updateUser(
         { id: tokenRecord.userId },
-        { password: await authUtils.hashPassword(password), updatedAt: new Date() }
+        {
+            password: await authUtils.hashPassword(password),
+            mustChangePassword: false,
+            updatedAt: new Date(),
+        }
     );
 
-    await tokenService.updateToken({ id: tokenRecord.id }, { valid: false });
+    await tokenService.invalidateUserTokens(tokenRecord.userId, TokenType.RESET);
+    await tokenService.invalidateUserTokens(tokenRecord.userId, TokenType.REFRESH);
 
     return res.status(200).json({
         success: true,
         message: 'Password successfully updated'
+    });
+});
+
+const verifyEmail = asyncHandler(async (req, res) => {
+    const { token }: VerifyEmailSchema = req.body;
+
+    const tokenRecord = await tokenService.findToken(token);
+    if (!tokenRecord || !tokenRecord.valid || tokenRecord.expiresAt < new Date() || tokenRecord.type !== TokenType.VERIFICATION) {
+        return res.status(403).json({
+            success: false,
+            message: 'Invalid or expired verification link'
+        });
+    }
+
+    await authService.updateUser(
+        { id: tokenRecord.userId },
+        { isVerified: true, emailVerifiedAt: new Date() }
+    );
+    await tokenService.updateToken({ id: tokenRecord.id }, { valid: false });
+
+    return res.status(200).json({
+        success: true,
+        message: 'Email verified successfully'
+    });
+});
+
+const resendVerification = asyncHandler(async (req, res) => {
+    const { email }: ResendVerificationSchema = req.body;
+    const user = await authService.findUserByEmail(email);
+
+    if (user && user.type === 'CLIENT' && !user.isVerified) {
+        const issued = await tokenService.createVerificationToken(user.id);
+        const verificationUrl = `${config.CLIENT_URL}/verify-email?token=${issued.value}`;
+        const firstName = user.firstName || user.email.split('@')[0] || 'there';
+        await emailService.sendVerificationEmail(user.email, firstName, verificationUrl);
+    }
+
+    return res.status(200).json({
+        success: true,
+        message: 'If an unverified account exists for this email, a verification link has been sent.'
     });
 });
 
@@ -189,6 +249,8 @@ export default {
     googleLogin,
     googleCallback,
     resetPassword,
+    verifyEmail,
+    resendVerification,
     logout,
     refresh
 };

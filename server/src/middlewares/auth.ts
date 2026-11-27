@@ -2,13 +2,26 @@ import jwt from 'jsonwebtoken';
 import type { Response, Request, NextFunction } from 'express';
 import { UnauthenticatedError, UnauthorizedError } from './errorHandler.js';
 import type { JWTPayload } from '../modules/token/token.types.js';
-import { UserType } from '@prisma/client';
+import { TokenType, UserType } from '@prisma/client';
 import prisma from '../config/prisma.js';
 import tokenService from '../modules/token/token.service.js';
 import CalendarService from '../modules/admin/companyuser.calendar/calendar.service.js';
 import { PERMISSIONS } from '../constants/permissions.js';
 
 class UserAuth {
+  // These endpoints must remain reachable so a user can complete verification/password change
+  // or sign out without needing an already-verified, already-updated session.
+  private isAccountRecoveryRequest(req: Request): boolean {
+    const path = (req.originalUrl ?? '').split('?')[0] ?? '';
+    return (
+      path.startsWith('/api/v1/profile') ||
+      path === '/api/v1/auth/logout' ||
+      path === '/api/v1/auth/refresh' ||
+      path === '/api/v1/auth/verify-email' ||
+      path === '/api/v1/auth/resend-verification'
+    );
+  }
+
   authenticate() {
     return async (req: Request, res: Response, next: NextFunction) => {
       try {
@@ -23,6 +36,10 @@ class UserAuth {
         if (!decoded || !decoded.id || !decoded.type) {
           return next(new UnauthenticatedError('Invalid token payload'));
         }
+
+        if (decoded.tokenType !== TokenType.ACCESS) {
+          return next(new UnauthenticatedError('Invalid token type'));
+        }
         const user = await prisma.user.findUnique({ where: { id: decoded.id }, include: { role: true } });
 
         if (!user) {
@@ -31,6 +48,15 @@ class UserAuth {
 
         if (!user.isActive && user.role?.title !== 'ADMIN') {
           return next(new UnauthorizedError('Account inactive or deleted'));
+        }
+
+        if (!this.isAccountRecoveryRequest(req)) {
+          if (user.type === UserType.CLIENT && !user.isVerified) {
+            return next(new UnauthorizedError('EMAIL_VERIFICATION_REQUIRED'));
+          }
+          if (user.mustChangePassword) {
+            return next(new UnauthorizedError('PASSWORD_CHANGE_REQUIRED'));
+          }
         }
 
         req.user = {

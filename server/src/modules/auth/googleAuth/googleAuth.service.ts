@@ -199,6 +199,8 @@ const createGoogleUserIfNeeded = async (googleUser: GoogleUserInfo) => {
 				type: 'CLIENT',
 				firstName,
 				lastName,
+				isVerified: googleUser.verified_email === true,
+				emailVerifiedAt: googleUser.verified_email === true ? new Date() : null,
 			},
 			include: { role: true },
 		});
@@ -216,6 +218,9 @@ const createGoogleUserIfNeeded = async (googleUser: GoogleUserInfo) => {
 		data: {
 			...(firstName && !existingUser.firstName ? { firstName } : {}),
 			...(lastName && !existingUser.lastName ? { lastName } : {}),
+			...(googleUser.verified_email && !existingUser.isVerified
+				? { isVerified: true, emailVerifiedAt: new Date() }
+				: {}),
 		},
 		include: { role: true },
 	});

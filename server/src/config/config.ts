@@ -21,6 +21,8 @@ const env = (variable: string, defaultValue?: string): any => {
         }
         return process.env.RESEND_API_KEY;
       case 'RESET_TOKEN_EXPIRES': return '60m';
+      case 'VERIFICATION_TOKEN_EXPIRES': return '24h';
+      case 'EMAIL_FROM': return 'laundroclean@yahoo.com';
       case 'CLIENT_URL': return nodeEnv === 'test' ? 'http://localhost:3000' : 'http://localhost:3000';
       case 'APP_NAME': return 'LaundroClean';
       case 'CLOUDINARY_URL': 
@@ -76,6 +78,8 @@ const config = {
   APP_NAME: env('APP_NAME'),
   CLIENT_URL: env('CLIENT_URL'),
   RESET_TOKEN_EXPIRES: env('RESET_TOKEN_EXPIRES'),
+  VERIFICATION_TOKEN_EXPIRES: env('VERIFICATION_TOKEN_EXPIRES', '24h'),
+  EMAIL_FROM: env('EMAIL_FROM', 'laundroclean@yahoo.com'),
   CLOUDINARY_URL: env('CLOUDINARY_URL'),
   ADMIN_ROLE_LEVEL: Number(env('ADMIN_ROLE_LEVEL')),
   GEOCODER_USER_AGENT: env('GEOCODER_USER_AGENT'),

@@ -35,10 +35,10 @@ export async function updateProfileService(payload: UserProfilePayload): Promise
     }
 }
 
-export async function changePasswordService(payload: ChangePasswordPayload) : Promise<UpdatedUserResponse | null> {
+export async function changePasswordService(payload: ChangePasswordPayload) : Promise<UpdatedUserResponse> {
     const res = await profileApi.changePassword(payload);
     if (!res.success || !res.data) {
-        return null
+        throw new Error(res.message || "Failed to change password");
     }
 
    return res.data

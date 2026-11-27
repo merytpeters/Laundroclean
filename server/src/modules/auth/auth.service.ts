@@ -1,10 +1,10 @@
 import prisma from '../../config/prisma.js';
 import { Prisma } from '@prisma/client';
 import { type User, type Profile, TokenType } from '@prisma/client';
-import { NotFoundError, ConflictError, ValidationError, UnauthenticatedError } from '../../middlewares/errorHandler.js';
+import { NotFoundError, ConflictError, ValidationError, UnauthenticatedError, UnauthorizedError } from '../../middlewares/errorHandler.js';
 import authUtils from './auth.utils.js';
 import tokenService from '../token/token.service.js';
-import type { SignupSchema } from '../../validation/auth/auth.validation.js';
+import type { SignupSchema, LoginSchema } from '../../validation/auth/auth.validation.js';
 import config from '../../config/config.js';
 import ms from 'ms';
 
@@ -54,7 +54,8 @@ const deleteUser = async (where: UserWhereUniqueInput): Promise<User> => {
 
 // registerUser: orchestrates createUser + token generation
 const registerUser = async (
-    payload: SignupSchema
+    payload: SignupSchema,
+    options: { mustChangePassword?: boolean; isVerified?: boolean } = {}
 ): Promise<{ user: Omit<User, 'password'>; profile: Profile; accessToken: string; refreshToken: string }> => {
 
     const existingUser = await findUser({ email: payload.email });
@@ -71,14 +72,17 @@ const registerUser = async (
             email: payload.email,
             password: hashedPassword,
             type: payload.type,
-            ...(payload.role?.title ? { 
+            isVerified: options.isVerified ?? false,
+            mustChangePassword: options.mustChangePassword ?? false,
+            ...(payload.role?.title ? {
                 role: { 
                     connectOrCreate: {
                         where: {
                             title: payload.role.title.toUpperCase(),
                         },
                         create: {
-                            title: payload.role.title,
+                            title: payload.role.title.toUpperCase(),
+                            level: payload.role.level ?? null,
                             permissions: payload.role.permissions ?? [],
                         }
                     }
@@ -117,9 +121,13 @@ const registerUser = async (
 };
 
 
-const loginUser = async (payload: any): Promise<{ authenticatedUser: Omit<User, 'password'>; accessToken: string; refreshToken: string }> => {
+const loginUser = async (payload: LoginSchema): Promise<{ authenticatedUser: Omit<User, 'password'>; accessToken: string; refreshToken: string }> => {
     const authenticatedUser = await findUser({ email: payload.email });
     if (!authenticatedUser) throw new NotFoundError('Invalid email or password');
+
+    if (!authenticatedUser.isActive) {
+        throw new UnauthorizedError('Account inactive or deleted');
+    }
 
     const isValid = await authUtils.isPasswordValid(payload.password, authenticatedUser.password);
     if (!isValid) throw new NotFoundError('Invalid email or password');

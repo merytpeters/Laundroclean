@@ -13,6 +13,9 @@ export const safeUserSelect = {
   updatedAt: true,
   deletedAt: true,
   isActive: true,
+  isVerified: true,
+  emailVerifiedAt: true,
+  mustChangePassword: true,
 };
 
 type Simplify<T> = {

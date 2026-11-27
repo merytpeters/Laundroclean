@@ -1,6 +1,6 @@
 import { apiRequest } from "./requests";
 import { buildApiUrl } from "./requests";
-import { LoginPayload, RegisterPayload, ForgotPasswordPayload, ResetPasswordPayload } from "src/types/auth/auth";
+import { LoginPayload, RegisterPayload, ForgotPasswordPayload, ResetPasswordPayload, VerifyEmailPayload, ResendVerificationPayload } from "src/types/auth/auth";
 import { LoginResponseDto, AuthResponseDto, RefreshTokenResponseDto } from "src/types/auth/auth.dto";
 
 export const authApi = {
@@ -30,6 +30,18 @@ export const authApi = {
             body: JSON.stringify(payload),
         }),
     
+    verifyEmail: (payload: VerifyEmailPayload) =>
+        apiRequest<string>("/auth/verify-email", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        }),
+
+    resendVerification: (payload: ResendVerificationPayload) =>
+        apiRequest<string>("/auth/resend-verification", {
+            method: "POST",
+            body: JSON.stringify(payload),
+        }),
+
     logout: () =>
         apiRequest<string>("auth/logout", {
             method: "POST"

@@ -25,6 +25,7 @@ enum TokenType {
   ACCESS
   REFRESH
   RESET
+  VERIFICATION
 }
 
 enum NotificationType {
@@ -134,6 +135,10 @@ model User {
   updatedAt DateTime          @updatedAt @map("updated_at")
   deletedAt DateTime?         @map("deleted_at")
   isActive  Boolean           @default(true)
+
+  isVerified         Boolean   @default(true) @map("is_verified")
+  emailVerifiedAt    DateTime? @map("email_verified_at")
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
 
   tokens           Token[]
   profile          Profile?

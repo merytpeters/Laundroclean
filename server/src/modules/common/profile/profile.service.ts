@@ -1,12 +1,13 @@
 import prisma from '../../../config/prisma.js';
 import type { Prisma, Profile } from '@prisma/client';
-import { Prisma as PrismaNamespace } from '@prisma/client';
+import { Prisma as PrismaNamespace, TokenType } from '@prisma/client';
 import type { ChangePasswordSchema, ProfileSchema, ProfilePicSchema } from '../../../validation/profile/profile.validation.js';
 import { NotFoundError, ForbiddenError, ProcessingError } from '../../../middlewares/errorHandler.js';
 import { AuthUtils } from '../../auth/index.js';
 import type { SessionPayload } from '../../../types/index.js';
 import { MediaService } from '../index.js';
 import { safeUserSelect } from '../../../constants/safeUser.js';
+import tokenService from '../../token/token.service.js';
 import type { SafeProfileWithUser, SafeUser } from '../../../constants/safeUser.js';
 
 export type ProfileCreateInput =  Prisma.ProfileCreateInput
@@ -105,8 +106,9 @@ const changePassword = async (sessionUser: SessionPayload, payload: ChangePasswo
     try {
         const updatedUser = await prisma.user.update({
             where: { id: sessionUser.id },
-            data: { password: hashedPassword },
+            data: { password: hashedPassword, mustChangePassword: false },
         });
+        await tokenService.invalidateUserTokens(sessionUser.id, TokenType.REFRESH);
         const { password: _, ...safeUser } = updatedUser;
         return safeUser;
     } catch (error: any) {

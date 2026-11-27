@@ -26,7 +26,7 @@ describe('EmailController.requestPasswordReset', () => {
     mockSendPasswordResetEmail.mockReset();
   });
 
-  it('returns 404 when user not found', async () => {
+  it('does not reveal whether the account exists when user not found', async () => {
     mockFindUserByEmail.mockResolvedValue(null);
 
     const req = { body: { email: 'missing@example.com' } } as any;
@@ -36,7 +36,7 @@ describe('EmailController.requestPasswordReset', () => {
     const controller = new EmailController();
     await controller.requestPasswordReset(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         success: true,
@@ -48,7 +48,7 @@ describe('EmailController.requestPasswordReset', () => {
   it('creates reset token and sends email when user exists', async () => {
     const user = { id: 123, email: 'user@example.com', firstName: 'Jane' };
     mockFindUserByEmail.mockResolvedValue(user);
-    mockCreateResetToken.mockResolvedValue({ token: 'reset-token-1' });
+    mockCreateResetToken.mockResolvedValue({ value: 'reset-token-1' } as any);
 
     const req = { body: { email: 'user@example.com' } } as any;
     const res = { status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
@@ -68,7 +68,7 @@ describe('EmailController.requestPasswordReset', () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         success: true,
-        message: expect.stringContaining(user.email),
+        message: expect.stringContaining('If an account exists'),
       })
     );
   });

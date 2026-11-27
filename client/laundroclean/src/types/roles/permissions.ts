@@ -96,5 +96,6 @@ export function hasPermission(
     permissions: string[] | undefined,
     permission: Permission
 ): boolean {
-    return permissions?.includes(permission) ?? false;
+    if (!permissions) return false;
+    return permissions.includes("*") || permissions.includes(permission);
 }

@@ -13,15 +13,14 @@ export default class EmailController {
         const user = await authService.findUserByEmail(email);
                 
         if (!user) {
-            return res.status(404).json({
+            return res.status(200).json({
                 success: true,
-                message: `You do not have an account with ${config.APP_NAME}`
+                message: `If an account exists with ${config.APP_NAME}, a password reset link has been sent.`
             });
         }
-        const resetTokenRecord = await tokenService.createResetToken(user.id);
-        const resetToken = resetTokenRecord.token;
+        const issuedToken = await tokenService.createResetToken(user.id);
 
-        const resetUrl = `${config.CLIENT_URL}/reset-password?token=${resetToken}`;
+        const resetUrl = `${config.CLIENT_URL}/reset-password?token=${issuedToken.value}`;
 
 
         const userEmail = user.email;
@@ -32,7 +31,7 @@ export default class EmailController {
 
         return res.status(200).json({
             success: true,
-            message: `Password reset email successfully sent ${userEmail}`
+            message: `If an account exists with ${config.APP_NAME}, a password reset link has been sent.`
         });
     });
 }

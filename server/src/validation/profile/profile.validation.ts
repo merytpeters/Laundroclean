@@ -1,4 +1,5 @@
 import z from 'zod';
+import { passwordSchema } from '../auth/auth.validation.js';
 
 const baseProfileSchema = z.object({
   firstName: z.string().nullable(),
@@ -23,8 +24,11 @@ const tempProfileSchema = profileSchema.extend({
 export type TempProfileSchema = z.infer<typeof tempProfileSchema>
 
 const changePasswordSchema = z.object({
-  currentPassword: z.string().min(7),
-  newPassword: z.string().min(7),
+  currentPassword: z.string().min(1),
+  newPassword: passwordSchema,
+}).refine((data) => data.newPassword !== data.currentPassword, {
+  message: 'New password must be different from the current password',
+  path: ['newPassword'],
 });
 
 export type ChangePasswordSchema = z.infer<typeof changePasswordSchema>

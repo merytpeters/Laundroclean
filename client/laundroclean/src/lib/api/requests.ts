@@ -116,7 +116,15 @@ export async function apiRequest<T>(
                 }
             }
 
-            throw new Error(json.message || "Request failed");
+            const rateLimitBody = json as unknown as { error?: string; retryAfter?: number | string };
+            const error = new Error(json.message || rateLimitBody.error || "Request failed") as Error & { cause?: unknown };
+            if (rateLimitBody.retryAfter !== undefined) {
+                error.cause = {
+                    error: rateLimitBody.error ?? 'Too many requests',
+                    retryAfter: Number(rateLimitBody.retryAfter),
+                };
+            }
+            throw error;
         }
 
         if (response.status === 204) {

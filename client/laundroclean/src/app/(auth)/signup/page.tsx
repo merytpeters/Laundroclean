@@ -113,8 +113,11 @@ export default function Signup() {
       type: "CLIENT",
     }, {
       onSuccess(data) {
-            toast.success(data?.message);
-            router.push("/login")
+            toast.success(data?.message ?? "Account created");
+            if (data?.warning) {
+                toast.warning(data.warning);
+            }
+            router.push(`/verify-email?email=${encodeURIComponent(email)}`)
         },
     });
   }

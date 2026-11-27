@@ -13,34 +13,64 @@ export type TokenWhereUniqueInput = Prisma.TokenWhereUniqueInput
 export type TokenUncheckedCreateInput = Prisma.TokenUncheckedCreateInput
 
 const REFRESH_TOKEN_EXPIRES_MS = ms(config.REFRESH_TOKEN_EXPIRES || '7d');
-const RESET_TOKEN_EXPIRES_MS = ms(config.RESET_TOKEN_EXPIRES || '60m');
+const RESET_TOKEN_EXPIRES_MS = Number(ms(config.RESET_TOKEN_EXPIRES || '60m'));
+const VERIFICATION_TOKEN_EXPIRES_MS = Number(ms(config.VERIFICATION_TOKEN_EXPIRES || '24h'));
+
+export type IssuedToken = { record: Token; value: string };
 
 const generateTokenString = (length = 32): string => {
   return crypto.randomBytes(length).toString('hex');
 };
 
-
-const findToken = async (token: string): Promise<Token | null> => {
-  const where: TokenWhereUniqueInput = { token };
-    const userToken = await prisma.token.findUnique({
-        where
-    });
-
-    return userToken;
+// Recovery and verification tokens are stored hashed so a database leak cannot be replayed.
+const hashToken = (token: string): string => {
+  return crypto.createHash('sha256').update(token).digest('hex');
 };
 
-const createResetToken = async (userId: string): Promise<Token> => {
-    const tokenValue = generateTokenString();
-    const expiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRES_MS);
-    const token = await prisma.token.create({
-        data: {
-          token: tokenValue,
-          userId,
-          expiresAt: expiresAt,
-          type: TokenType.RESET
-        },
-    });
-    return token;
+const findToken = async (token: string): Promise<Token | null> => {
+  const hashed = await prisma.token.findUnique({ where: { token: hashToken(token) } });
+  if (hashed) return hashed;
+
+  // Backwards compatibility with tokens issued before hashing was introduced.
+  return prisma.token.findUnique({ where: { token } });
+};
+
+const issueHashedToken = async (
+  userId: string,
+  type: TokenType,
+  expiresInMs: number
+): Promise<IssuedToken> => {
+  await prisma.token.updateMany({
+    where: { userId, type, valid: true },
+    data: { valid: false },
+  });
+
+  const value = generateTokenString();
+  const record = await prisma.token.create({
+    data: {
+      token: hashToken(value),
+      userId,
+      expiresAt: new Date(Date.now() + expiresInMs),
+      type,
+    },
+  });
+
+  return { record, value };
+};
+
+const createResetToken = async (userId: string): Promise<IssuedToken> => {
+  return issueHashedToken(userId, TokenType.RESET, RESET_TOKEN_EXPIRES_MS);
+};
+
+const createVerificationToken = async (userId: string): Promise<IssuedToken> => {
+  return issueHashedToken(userId, TokenType.VERIFICATION, VERIFICATION_TOKEN_EXPIRES_MS);
+};
+
+const invalidateUserTokens = async (userId: string, type: TokenType): Promise<void> => {
+  await prisma.token.updateMany({
+    where: { userId, type, valid: true },
+    data: { valid: false },
+  });
 };
 
 const updateToken = async (where: TokenWhereUniqueInput, data: Prisma.TokenUpdateInput): Promise<Token> => {
@@ -134,7 +164,10 @@ const saveRefreshToken = async (
 
 export default {
   findToken,
+  hashToken,
   createResetToken,
+  createVerificationToken,
+  invalidateUserTokens,
   updateToken,
   refreshToken,
   refreshTokenExpiry,

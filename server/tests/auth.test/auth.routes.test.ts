@@ -157,12 +157,12 @@ describe('Auth Routes', () => {
     });
 
     describe('POST /api/v1/auth/forgot-password', () => {
-        it('returns 404 when email does not exist', async () => {
+        it('does not reveal whether an account exists', async () => {
             const response = await request(app)
                 .post('/api/v1/auth/forgot-password')
                 .send({ email: 'no-such-user@example.com' });
 
-            expect(response.status).toBe(404);
+            expect(response.status).toBe(200);
             expect(response.body).toHaveProperty('message');
         });
     });

@@ -18,6 +18,9 @@ export type UserDto = {
     updatedAt?: string;
     deletedAt?: string;
     isActive: boolean;
+    isVerified?: boolean;
+    emailVerifiedAt?: string;
+    mustChangePassword?: boolean;
 };
 
 export function mapUser(dto: UserDto): User {
@@ -29,7 +32,10 @@ export function mapUser(dto: UserDto): User {
         createdAt: dto.createdAt,
         updatedAt: dto.updatedAt,
         deletedAt: dto.deletedAt,
-        isActive: dto.isActive
+        isActive: dto.isActive,
+        isVerified: dto.isVerified,
+        emailVerifiedAt: dto.emailVerifiedAt,
+        mustChangePassword: dto.mustChangePassword,
     };
 
     const companyuserrole = {

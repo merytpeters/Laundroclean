@@ -58,13 +58,13 @@ export default function StaffTab() {
             },
         },
         {
-            label: "Password",
+            label: "Password (optional)",
             inputProps: {
                 id: "password",
                 name: "password",
                 type: "password",
-                placeholder: "Enter your password",
-                required: true,
+                placeholder: "Leave blank to generate a default password",
+                required: false,
             },
         },
         {
@@ -117,16 +117,18 @@ export default function StaffTab() {
             .join(" ")
             .trim() || typedName;
 
-        const pwdError = validatePassword(password);
-        if (pwdError) {
-            toast.error(pwdError);
-            return;
+        if (password) {
+            const pwdError = validatePassword(password);
+            if (pwdError) {
+                toast.error(pwdError);
+                return;
+            }
         }
 
         registerMutation.mutate({
             name,
             email,
-            password,
+            ...(password ? { password } : {}),
             type: "COMPANYUSER",
             role: {
                 title: roletitle
@@ -134,6 +136,10 @@ export default function StaffTab() {
         }, {
             onSuccess(data) {
                 toast.success(data?.message);
+                if (data?.defaultPassword) {
+                    toast.success(`Temporary password: ${data.defaultPassword}. Share it with the staff member.`);
+                }
+                toast.info("Staff must change this password on first login.");
                 form.reset();
                 setFormData({ firstName: '', lastName: '' });
                 setOpen(false);

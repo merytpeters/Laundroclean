@@ -3,9 +3,9 @@ import { User } from "../users/user";
 export type RegisterPayload = {
   name?: string;
   email: string;
-  password: string;
+  password?: string;
   type: "CLIENT" | "COMPANYUSER";
-  role?: number | { title: string; level?: number; permissions?: string[] } | null;
+  role?: { title: string; level?: number; permissions?: string[] } | null;
 };
 
 export type ForgotPasswordPayload = {
@@ -20,6 +20,14 @@ export type LoginPayload = {
 export type ResetPasswordPayload = {
   token: string;
   password: string;
+}
+
+export type VerifyEmailPayload = {
+  token: string;
+}
+
+export type ResendVerificationPayload = {
+  email: string;
 }
 
 export type AuthSession = {

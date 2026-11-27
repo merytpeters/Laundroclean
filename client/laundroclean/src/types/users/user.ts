@@ -10,6 +10,9 @@ export interface BaseUser {
     updatedAt?: string;
     deletedAt?: string;
     isActive: boolean;
+    isVerified?: boolean;
+    emailVerifiedAt?: string;
+    mustChangePassword?: boolean;
 }
 
 export interface Client extends BaseUser {
