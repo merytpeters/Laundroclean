@@ -2,15 +2,14 @@
 
 import styles from '../../admin/(without-dashboard-layout)/controlpanel/settings/settings.module.css';
 import SettingsUI from 'src/components/ui/SettingsUI/settingsUI';
-import { FaSpinner } from 'react-icons/fa';
-import ErrorState from 'src/components/ui/ErrorState/ErrorState';
+import ErrorState, { LoadingState } from 'src/components/ui/ErrorState/ErrorState';
 import { useAuth } from 'src/context/AuthContext';
 
 export default function ClientSettings() {
 
     const { authUser, authProfile, isLoading, isError, refetch } = useAuth();
 
-    if (isLoading) return <FaSpinner />;
+    if (isLoading) return <LoadingState />;
     if (isError) {
         return (
             <ErrorState
@@ -21,7 +20,7 @@ export default function ClientSettings() {
     }
 
     if (!authUser || !authProfile) {
-        return null;
+        return <ErrorState message="We couldn't find your profile." onRetry={refetch} />;
     }
 
     return (

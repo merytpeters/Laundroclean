@@ -2,6 +2,7 @@
   display: grid;
   color: #0f233a;
   grid-template-columns: 1fr 3fr;
+  align-items: start;
   gap: 20px;
   width: 100%;
   height: 100%;
@@ -10,10 +11,11 @@
 .uiContainer aside {
   display: flex;
   flex-direction: column;
-  padding: 2.5em;
+  padding: 2em 1.75em;
   background-color: #fff;
   color: #0f233a;
   height: fit-content;
+  border: 1px solid #e1e0e0;
   border-radius: 4px;
   font-size: small;
 }
@@ -21,7 +23,7 @@
 .uiContainer ul {
   display: flex;
   flex-direction: column;
-  gap: 40px;
+  gap: 2em;
 }
 
 .uiContainer li,
@@ -32,10 +34,22 @@
   font-size: small;
 }
 
+.uiContainer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.uiContainer a:hover,
+.uiContainer a:focus-visible {
+  color: #007bff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .destructiveactionbtns {
   display: flex;
   flex-direction: column;
-  gap: 3em;
+  gap: 2em;
   align-self: center;
 }
 
@@ -63,26 +77,29 @@
 
 .pagedisplay {
   background-color: #fff;
+  border: 1px solid #e1e0e0;
   border-radius: 4px;
-  padding-left: 2em;
-  padding-right: 2em;
+  padding: 1em 2em 2em;
   font-size: small;
+  min-width: 0;
 }
 
 .profilesettings {
   display: flex;
   flex-direction: column;
-  padding: 1em;
+  padding: 1em 0;
   width: 100%;
-  gap: 3em;
+  gap: 2em;
 }
 
 .profilepic {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   width: 100%;
   height: auto;
-  gap: 3em;
+  gap: 2em;
 }
 
 .profileavatar {
@@ -94,6 +111,9 @@
   height: 260px;
   overflow: visible;
   flex-shrink: 0;
+  background-color: #f2f6fb;
+  border: 1px solid #e1e0e0;
+  border-radius: 50%;
 }
 
 .avatarLoadingOverlay {
@@ -166,14 +186,21 @@
   border: 2px solid #ffffff;
   border-radius: 50%;
   box-sizing: border-box;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   z-index: 2;
   cursor: pointer;
   padding: 0;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 35, 58, 0.18);
 }
 
-.profileavatar:has(.avatarLoadingOverlay) .camerabadge {
+.camerabadge:focus-visible {
+  outline: 2px solid #0f233a;
+  outline-offset: 2px;
+}
+
+.camerabadge:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -185,92 +212,108 @@
 
 .profilepicbtns {
   display: flex;
-  margin-top: 6em;
-  padding: 2em;
-  height: fit-content;
+  flex-wrap: wrap;
   gap: 1em;
 }
 
-.uploadnewbtn {
-  --btn-height: 3em;
-  --btn-padding: 1em;
-  --btn-bg: #007bff;
-  --btn-color: #fff;
-  border-radius: 4px;
-  font-size: medium;
-  box-shadow: none;
-}
-
-.deleteavatarbtn {
-  --btn-height: 3em;
-  --btn-padding: 1em;
-  --btn-color: #0f233a;
-  --btn-bg: #e1e0e0;
-  border-radius: 4px;
-  font-size: medium;
-  box-shadow: none;
+.filehint {
+  width: 100%;
+  color: #536275;
+  font-size: small;
+  overflow-wrap: anywhere;
 }
 
 .profilesettings form {
   display: flex;
   flex-direction: column;
-  gap: 1em;
-  padding: 2em 0;
+  gap: 0.5em;
+  padding: 0.5em 0 0;
 }
 
 .formrowgroup {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
-  padding: 1em;
+  flex-wrap: wrap;
+  gap: 1.5em;
+  padding: 0.5em;
 }
 
 .formitem {
   display: flex;
   flex-direction: column;
-  padding: 1em;
+  flex: 1 1 18em;
+  min-width: 0;
+  padding: 0.5em;
 }
 
 .formitem label {
   font-weight: bold;
+  margin-bottom: 0.4em;
 }
 
 .formitem input {
-  width: 22em;
+  width: 100%;
+  max-width: 22em;
   height: 3em;
+  padding: 0 0.75em;
+  color: #0f233a;
+  background-color: #fff;
+  border: 1px solid #d5d5d5;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.formitem input:focus-visible {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.18);
+}
+
+.formitem input:read-only {
+  background-color: #f7f8fa;
+  color: #536275;
 }
 
 .adformrowgroup {
   display: flex;
   flex-direction: column;
-  padding-left: 1em;
-  padding-right: 1em;
-  padding-bottom: 1em;
+  gap: 0.5em;
+  padding: 0.5em;
 }
 
 .addressformgroup {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
-  padding-bottom: 1em;
+  flex-wrap: wrap;
+  gap: 1.5em;
 }
 
 .addressdetails {
   display: flex;
-  padding-bottom: 1em;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5em;
 }
 
 .citynstate {
   display: flex;
+  flex-wrap: wrap;
+  gap: 1.5em;
 }
 
 .addressdetails .formitem input {
-  width: 10em;
+  max-width: 12em;
+}
+
+.formactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
 }
 
 .actionbtn {
-  padding: 2em;
+  padding: 0.5em 0.25em;
 }
 
 .savechangesbtn {
@@ -308,6 +351,26 @@
   box-shadow: none;
 }
 
+.uploadnewbtn {
+  --btn-height: 3em;
+  --btn-padding: 1em;
+  --btn-bg: #007bff;
+  --btn-color: #fff;
+  border-radius: 4px;
+  font-size: medium;
+  box-shadow: none;
+}
+
+.deleteavatarbtn {
+  --btn-height: 3em;
+  --btn-padding: 1em;
+  --btn-color: #0f233a;
+  --btn-bg: #e1e0e0;
+  border-radius: 4px;
+  font-size: medium;
+  box-shadow: none;
+}
+
 .overlay {
   position: fixed;
   z-index: 9999;
@@ -326,11 +389,11 @@
   position: fixed;
   z-index: 10000;
   border-radius: 4px;
-  top: 70%;
-  left: 40%;
-  background-color: rgb(152, 161, 169);
+  top: 50%;
+  left: 50%;
   transform: translate(-50%, -50%);
-  width: 18em;
+  background-color: rgb(152, 161, 169);
+  width: min(18em, calc(100vw - 2em));
   padding: 1em;
   color: white;
   gap: 1em;
@@ -338,7 +401,9 @@
 
 .confirmationbtns {
   display: flex;
-  gap: 2em;
+  flex-wrap: wrap;
+  gap: 1em;
+  justify-content: flex-end;
 }
 
 .securitynpassword {
@@ -347,7 +412,7 @@
   padding: 1em;
   width: 100%;
   height: auto;
-  gap: 5em;
+  gap: 2em;
 }
 
 .securitynpassword h3 {
@@ -358,25 +423,44 @@
 .securityformgroup {
   display: flex;
   flex-direction: column;
-  gap: 3em;
-  margin-top: 2em;
+  gap: 1.5em;
+  margin-top: 1em;
 }
 
 .passwordWrapper {
   position: relative;
-  width: 60%;
+  width: min(100%, 26em);
   border: 2px solid #67696c;
   display: flex;
   border-radius: 24px;
 }
 
+.passwordWrapper:focus-within {
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.18);
+}
+
+.securityformgroup .formitem {
+  flex: none;
+}
+
+.securityformgroup .formitem input {
+  max-width: none;
+}
+
 .passwordWrapper input {
-  width: 90%;
+  width: 100%;
   padding-right: 2.5rem;
   box-sizing: border-box;
   border: none;
-  border-radius: 24px 0 0 24px;
+  border-radius: 24px;
   padding: 1em;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.passwordWrapper input:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .showPasswordButton {
@@ -392,6 +476,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.showPasswordButton:focus-visible {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .passwordbtncontainer {
@@ -419,202 +509,127 @@
 }
 
 @media (max-width: 1024px) {
-  .pagedisplay {
-    display: flex;
-    width: 60dvw;
-    max-width: 70dvw;
-  }
-
   .profileavatar {
-    width: 180px;
-    height: 180px;
-  }
-
-  .profilepic {
-    gap: 1em;
+    width: 200px;
+    height: 200px;
   }
 
   .formitem input {
-    width: 20dvw;
-    height: 3em;
+    max-width: none;
   }
 
-  .addressdetails {
-    flex-direction: column;
-  }
-
-  .actionbtn {
-    display: flex;
-    gap: 0.5em;
-  }
-
-  .destructiveaction {
-    top: 73%;
-    left: 43%;
-  }
-}
-
-@media (max-width: 1024px) and (min-height: 1024px) {
-  .overlay {
-    top: 30%;
-    left: 45%;
-  }
-  .destructiveaction {
-    top: 35%;
-    left: 58%;
-  }
-}
-
-@media (max-width: 850px) and (min-height: 1024px) {
-  .overlay {
-    top: 30%;
-    left: 45%;
-  }
-  .destructiveaction {
-    top: 37%;
-    left: 60%;
-  }
-}
-
-@media (max-width: 850px) {
-  .pagedisplay {
-    display: flex;
-    max-width: 55vw;
-    padding: 0.2em;
+  .addressdetails .formitem input {
+    max-width: 12em;
   }
 }
 
 @media (max-width: 750px) {
-  .uiContainer aside {
-    width: fit-content;
-    padding: 1em;
-    position: relative;
+  .uiContainer {
+    grid-template-columns: 1fr;
   }
 
-  .uiContainer li,
-  .uiContainer a {
-    font-size: xx-small;
+  .uiContainer aside {
+    width: 100%;
+    padding: 1.25em;
+  }
+
+  .uiContainer ul {
+    gap: 1.25em;
   }
 
   .destructiveactionbtns {
-    gap: 2em;
-    align-self: center;
+    gap: 1em;
     align-items: center;
   }
 
-  .logoutbtn {
-    --btn-height: 3em;
-    --btn-width: 6em;
-    font-size: smaller;
-  }
-
+  .logoutbtn,
   .deleteacctbtn {
-    --btn-height: 3em;
-    --btn-width: 6em;
+    --btn-height: 2.75em;
+    --btn-width: 10em;
     font-size: smaller;
   }
 
   .pagedisplay {
-    display: flex;
-    max-width: 50vw;
-    padding: 0.2em;
+    width: 100%;
+    max-width: 100%;
+    padding: 1em;
   }
 
   .profilesettings {
-    width: 100%;
-    gap: 1em;
-  }
-
-  .profilesettings form {
-    padding: 0;
+    gap: 1.5em;
   }
 
   .profilepic {
     flex-direction: column;
-    width: 100%;
+    align-items: flex-start;
+    gap: 1em;
   }
 
   .profileavatar {
-    width: 60px;
-    height: 60px;
+    width: 150px;
+    height: 150px;
+  }
+
+  .avataricon {
+    width: 100%;
+    height: 100%;
   }
 
   .camerabadge {
-    width: 20px;
-    height: 20px;
-    bottom: 3px;
-    right: 3px;
+    width: 36px;
+    height: 36px;
+    bottom: 6px;
+    right: 6px;
+  }
+
+  .cameraicon {
+    width: 18px;
+    height: 18px;
   }
 
   .profilepicbtns {
     margin-top: 0;
-    padding: 1em;
   }
 
-  .uploadnewbtn {
-    font-size: smaller;
-  }
-
-  .deleteavatarbtn {
-    font-size: smaller;
-  }
-
-  .formrowgroup {
+  .formrowgroup,
+  .addressformgroup,
+  .addressdetails,
+  .citynstate {
     flex-direction: column;
-    padding: 0.1em;
+    gap: 0;
   }
 
   .formitem {
-    padding: 0.8em 0.5em;
+    flex: 1 1 auto;
+    padding: 0.5em 0;
   }
 
   .formitem input {
-    width: 10em;
-    height: 2em;
-    padding: 0.2em;
+    width: 100%;
+    height: 2.75em;
   }
 
-  .addressformgroup {
-    flex-direction: column;
+  .addressdetails .formitem input {
+    max-width: none;
   }
 
-  .addressdetails {
-    flex-direction: column;
+  .securitynpassword {
+    gap: 1em;
   }
 
-  .citynstate {
-    display: flex;
-    flex-direction: column;
+  .securityformgroup {
+    gap: 1.25em;
   }
 
-  .editbtn {
-    --btn-width: 8em;
-    font-size: small;
+  .passwordWrapper,
+  .securityformgroup .formitem {
+    width: 100%;
+    max-width: none;
   }
 
-  .savechangesbtn {
-    --btn-width: 8em;
-    font-size: small;
-  }
-
+  .confirmationbtns .deleteacctbtn,
   .cancelbtn {
     --btn-width: 8em;
     font-size: small;
-  }
-
-  .overlay {
-    top: 55%;
-  }
-
-  .destructiveaction {
-    top: 65%;
-    left: 55%;
-  }
-}
-
-@media (max-width: 500px) {
-  .destructiveaction {
-    top: 65%;
-    left: 62%;
   }
 }

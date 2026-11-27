@@ -178,7 +178,6 @@ export default function StaffTab() {
                                 />
                             </span>
 
-                            <span> Send staff invite</span>
                         </div>
                     </div>}
                 </div>

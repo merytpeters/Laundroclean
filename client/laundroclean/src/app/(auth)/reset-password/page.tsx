@@ -80,7 +80,7 @@ function ResetPasswordContent() {
                         <Link
                           href="/login"
                         >
-                            Back to sign In
+                            Back to sign in
                         </Link>
                     </span>
                 ): (

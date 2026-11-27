@@ -1,16 +1,18 @@
 import z from 'zod';
 import { passwordSchema } from '../auth/auth.validation.js';
 
+const optionalText = (max: number) => z.string().trim().max(max).nullable();
+
 const baseProfileSchema = z.object({
-  firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  phoneNumber: z.string().nullable(),
-  addressLine1: z.string().nullable(),
-  addressLine2: z.string().nullable(),
-  city: z.string().nullable(),
-  state: z.string().nullable(),
-  postalCode: z.string().nullable(),
-  paymentMethodToken: z.string().nullable(),
+  firstName: optionalText(80),
+  lastName: optionalText(80),
+  phoneNumber: optionalText(30),
+  addressLine1: optionalText(200),
+  addressLine2: optionalText(200),
+  city: optionalText(80),
+  state: optionalText(80),
+  postalCode: optionalText(20),
+  paymentMethodToken: optionalText(255),
 });
 
 const profileSchema = baseProfileSchema.partial();

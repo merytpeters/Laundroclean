@@ -82,8 +82,9 @@ export const PERMISSIONS = {
     },
 } as const;
 
-export type Permission =
-    (typeof PERMISSIONS)[keyof typeof PERMISSIONS][keyof (typeof PERMISSIONS)[keyof typeof PERMISSIONS]];
+type PermissionValues<T> = T extends Record<string, infer Value> ? Value : never;
+
+export type Permission = PermissionValues<(typeof PERMISSIONS)[keyof typeof PERMISSIONS]>;
 
 export const PERMISSION_OPTIONS = Object.entries(
     PERMISSIONS

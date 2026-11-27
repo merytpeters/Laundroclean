@@ -1,5 +1,6 @@
 import { Role } from "src/types/roles/role";
 import { MenuItem } from "src/components/ui/AppHeaderMenu/AppHeaderMenu";
+import { PERMISSIONS } from "src/types/roles/permissions";
 
 export type SettingsActionType = "SETTINGS" | "CONTROL PANEL";
 
@@ -37,12 +38,12 @@ export const roleConfig: Record<Role, RoleConfig> = {
     settingsAction: "CONTROL PANEL",
     menuItems: [
       {label: "Overview", key: "overview"},
-      {label: "Bookings", key: "bookings"},
+      {label: "Bookings", key: "bookings", permission: PERMISSIONS.BOOKING.VIEW},
       {label: "Delivery", key: "delivery"},
-      {label: "Payment", key: "payment"},
+      {label: "Payment", key: "payment", permission: PERMISSIONS.PAYMENT.VIEW},
       //{label: "Chat", key: "chat"},
       // {label: "Ratings", key: "ratings"},
-      {label: "Calendar", key: "calendar"}
+      {label: "Calendar", key: "calendar", permission: PERMISSIONS.CALENDAR.VIEW}
     ],
     statCards: [
       {title: "Today's Revenue", key: "dailyRevenue"},
@@ -80,12 +81,12 @@ export const roleConfig: Record<Role, RoleConfig> = {
     settingsAction: "SETTINGS",
     menuItems: [
       {label: "Overview", key: "overview"},
-      {label: "Bookings", key: "bookings"},
+      {label: "Bookings", key: "bookings", permission: PERMISSIONS.BOOKING.VIEW},
       {label: "Delivery", key: "delivery"},
-      {label: "Payment", key: "payment"},
+      {label: "Payment", key: "payment", permission: PERMISSIONS.PAYMENT.VIEW},
       {label: "Settings", key: "settings"},
-      {label: "Calendar", key: "calendar"},
-      {label: "Services", key: "services"},
+      {label: "Calendar", key: "calendar", permission: PERMISSIONS.CALENDAR.VIEW},
+      {label: "Services", key: "services", permission: PERMISSIONS.SERVICE.VIEW},
       {label: "Promo", key: "promotions"},
     ],
     statCards: [

@@ -9,8 +9,7 @@ import CalendarModal from "src/components/ui/Modals/CompanyUser/CalendarModal/Ca
 import PaymentModal from "src/components/ui/Modals/CompanyUser/PaymentModal/PaymentModal";
 import SettingsUI from "src/components/ui/SettingsUI/settingsUI";
 import styles from '../../admin/(without-dashboard-layout)/controlpanel/settings/settings.module.css';
-import { FaSpinner } from "react-icons/fa";
-import ErrorState from "src/components/ui/ErrorState/ErrorState";
+import ErrorState, { LoadingState } from "src/components/ui/ErrorState/ErrorState";
 import CompanyUserPromotionsUI from "src/components/ui/Modals/CompanyUser/Promotions/Promotions";
 import { useAuth } from "src/context/AuthContext";
 import { useContext } from "react";
@@ -39,7 +38,7 @@ export default function StaffDashboard() {
 
     const { authUser, authProfile, isLoading, isError, refetch } = useAuth();
 
-    if (isLoading) return <FaSpinner />;
+    if (isLoading) return <LoadingState />;
     if (isError) {
         return (
             <ErrorState
@@ -50,7 +49,12 @@ export default function StaffDashboard() {
     }
 
     if (!authUser || !authProfile) {
-        return null;
+        return (
+            <ErrorState
+                message="We couldn't find your profile."
+                onRetry={refetch}
+            />
+        );
     }
 
     return (

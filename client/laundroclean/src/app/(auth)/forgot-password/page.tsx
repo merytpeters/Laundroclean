@@ -36,7 +36,7 @@ export default function ForgotPassword() {
             <span className={styles.alertmessage}>
                 <FiCheckCircle size={24} />
                 <h2>
-                    Check our email
+                    Check your email
                 </h2>
                 <p>
                     If an account exists for {" "}
