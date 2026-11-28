@@ -7,8 +7,12 @@ import { CalendarRowParams, CalendarRowPayload, TimeSlotPayload, TimeSlotsParam,
 import { CalendarRowWithTimeSlotsDto, TimeSlotsDto } from "src/types/calendar/calendar.dto";
 import { GetUsersParams } from "src/types/users/user";
 import { UserProfileDto } from "src/types/users/user.dto";
+import { StaffOverviewDto } from "src/types/dashboard/dashboard.dto";
 
 export const staffApi = {
+    getDashboardOverview: () =>
+        apiRequest<StaffOverviewDto>('/staff/dashboard/overview'),
+
     createService: (payload: ServicePayload) =>
         apiRequest<ServiceDto>('/staff/services', {
             method: "POST",

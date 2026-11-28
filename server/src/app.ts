@@ -21,6 +21,7 @@ import swaggerSpec from './config/swagger.js';
 import { globalLimiter, rateLimitDiagnostics } from './middlewares/rateLimiter.js';
 import { POSDeviceRoutes } from './modules/financialtransactions/devices/index.js';
 import { CompanyBankAccountRoutes, PaymentRoutes, WebhookRoutes } from './modules/financialtransactions/index.js';
+import { AdminDashboardRoutes, StaffDashboardRoutes } from './modules/dashboard/index.js';
 
 
 const app = express();
@@ -68,12 +69,14 @@ app.set('view engine', 'html');
 app.use('/api/v1/auth', AuthRoutes);
 // important that AdminServiceRoutes comes before StaffServiceRoutes if not express does not hit all routes
 app.use('/api/v1/admin', AdminRoutes, RolesRoutes, AdminUsersRoutes, AdminServiceRoutes, AdminBookingRoutes, AdminPromoRoutes, AdminPromoUsageRoutes, StaffServiceRoutes, AdminCalendarRoutes);
+app.use('/api/v1/admin/dashboard', AdminDashboardRoutes);
 app.use('/api/v1/admin/analysis', AdminPromoUsageRoutes);
 app.use('/api/v1/promocodes', PromoPublicRoutes);
 app.use('/api/v1/profile', ProfileRoutes);
 app.use('/api/v1/services', LaundrocleanservicesRoutes);
 app.use('/api/v1/service-price', ServicepriceRoutes);
 app.use('/api/v1/staff', StaffServiceRoutes, StaffBookingRoutes, StaffCalendarRoutes, UsersRouteForStaff);
+app.use('/api/v1/staff/dashboard', StaffDashboardRoutes);
 app.use('/api/v1/client', ClientServiceRoutes, ClientBookingRoutes);
 app.use('/api/v1/dropoffpoint', DropOffPointRoutes);
 app.use('/api/v1/servicearea', ServiceAreaRoutes);

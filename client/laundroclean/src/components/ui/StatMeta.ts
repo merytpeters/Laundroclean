@@ -36,6 +36,24 @@ export const statMeta = {
     unit: "",
     text: "",
     iconColor: "#ffd700"
+  },
+  dailyBookings: {
+    icon: FaCalendar,
+    unit: "",
+    text: "",
+    iconColor: "#469BD3"
+  },
+  assignedBookings: {
+    icon: FaClipboardList,
+    unit: "",
+    text: "",
+    iconColor: "#0f233a"
+  },
+  assignedCustomers: {
+    icon: FaUsers,
+    unit: "",
+    text: "",
+    iconColor: "#0f233a"
   }
 };
 

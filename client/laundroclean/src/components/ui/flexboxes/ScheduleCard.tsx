@@ -16,9 +16,10 @@ type ScheduleItem = {
 
 type DailyScheduleProps = {
     items: ScheduleItem[];
+    emptyMessage?: string;
 }
 
-export default function ScheduleCard ({items}: DailyScheduleProps) {
+export default function ScheduleCard ({items, emptyMessage = "No bookings scheduled for today."}: DailyScheduleProps) {
     const [expanded, setExpanded] = useState(false);
     return (
         <div className={styles.schedulecardcontainer}>
@@ -26,6 +27,9 @@ export default function ScheduleCard ({items}: DailyScheduleProps) {
             <span>Bookings assigned to you for today</span>
 
             <section aria-label="Daily Schedule Card" className={ `${styles.dailyschedule} ${expanded ? styles.expanded : ""}`}>
+                {items.length === 0 && (
+                    <p className={styles.empty}>{emptyMessage}</p>
+                )}
                 {items.map((item) => (
                     <div key={item.id} className={styles.dailyitem}>
                         <span className={styles.icon}><FaClock size={14}/></span>

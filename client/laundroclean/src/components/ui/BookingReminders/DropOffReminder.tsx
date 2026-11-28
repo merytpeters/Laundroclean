@@ -5,12 +5,7 @@ import { useGetClientbookings } from "src/hooks/booking/useBooking";
 
 export function DropOffReminder() {
     const router = useRouter();
-    const { data } = useGetClientbookings({
-        params: {
-            status: "CONFIRMED",
-            includeProfile: false
-        }
-    })
+    const { data } = useGetClientbookings({})
 
     const bookingData = data?.data && Array.isArray(data.data)
         ? data.data

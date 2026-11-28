@@ -26,7 +26,7 @@ export function useInitiatePayment() {
                     queryKey: paymentKeys.lists(),
                 }),
                 queryClient.invalidateQueries({
-                    queryKey: bookingKeys.lists(),
+                    queryKey: bookingKeys.all,
                 })
             ])
 

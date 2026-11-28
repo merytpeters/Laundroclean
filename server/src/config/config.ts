@@ -1,5 +1,4 @@
 import 'dotenv/config';
-import type { string } from 'zod';
 
 const env = (variable: string, defaultValue?: string): any => {
   if (variable === 'PORT') return process.env.PORT || '3000';

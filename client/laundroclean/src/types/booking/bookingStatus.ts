@@ -149,10 +149,8 @@ export const ACTIVE_STATUS = [
     "COMPANY_PICKED_UP_FROM_CUSTOMER",
     "IN_PROGRESS",
     "IN_TRANSIT",
-    "CUSTOMER_PICKED_UP_FROM_POINT",
     "COMPANY_DROPPED_OFF_AT_POINT",
-    "WASHED",
-    "DELIVERED"
+    "WASHED"
 ]
 
 export function BookingTrackerProgressCount(status: string) {

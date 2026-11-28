@@ -1,26 +1,46 @@
+import { PromoCodeDto } from "src/types/laundrocleanServices/promoCode.dto";
 import { mapCurrencySymbol } from "src/types/laundrocleanServices/laundroservices";
-import { promoDetails } from "src/services/promoService/mock";
 import Button from "../Button/Button";
 import styles from "./PromoCard.module.css";
 
-export default function PromoCard() {
+type PromoCardProps = {
+    promos: PromoCodeDto[];
+};
+
+const SUPPORTED_CURRENCIES = ["NAIRA", "POUNDS", "DOLLAR"];
+
+export default function PromoCard({ promos }: PromoCardProps) {
     return (
         <>
-        {/** if type percenctage type = %, if fixed amount type = mappedCurrency */}
-        {promoDetails.map((promoResponse) => {
-            let currency = "";
-            let usageleft = 0;
-            if (promoResponse.currency) currency = promoResponse.currency ? mapCurrencySymbol(promoResponse.currency) : promoResponse.currency;
-            if (promoResponse.perUserLimit !== undefined && promoResponse.timesUsed !== undefined) usageleft = promoResponse.perUserLimit - promoResponse.timesUsed
-            return(
-                <div className={styles.promocontainer} key={promoResponse.id}>
-                    <h3>{promoResponse.type === "PERCENTAGE" ? `${promoResponse.value}%` : `${currency} ${promoResponse.value}`} Discount</h3>
-                    <span className={styles.promodescription}>{promoResponse.description}</span>
-                    <span className={styles.textnexpiry}>This promocode can be used {usageleft} more times, valid until {new Date(promoResponse.expiresAt).toLocaleDateString()}</span>
-                    <Button text={promoResponse.code} className={styles.promocodebtn}></Button>
-                </div>
-            );
-        })}
+            {promos.map((promo) => {
+                const currency = promo.currency && SUPPORTED_CURRENCIES.includes(promo.currency)
+                    ? mapCurrencySymbol(promo.currency)
+                    : "";
+                const value = promo.type === "PERCENTAGE"
+                    ? `${promo.value}%`
+                    : `${currency} ${promo.value}`.trim();
+                const usesLeft = promo.usageLimit !== undefined
+                    ? Math.max(0, promo.usageLimit - (promo.timesUsed ?? 0))
+                    : undefined;
+
+                return (
+                    <div className={styles.promocontainer} key={promo.id}>
+                        <h3>{value} Discount</h3>
+                        <span className={styles.promodescription}>
+                            {promo.description || "Limited-time laundry offer"}
+                        </span>
+                        <span className={styles.textnexpiry}>
+                            Valid until {new Date(promo.expiresAt).toLocaleDateString()}
+                            {usesLeft !== undefined ? ` · ${usesLeft} uses left` : ""}
+                        </span>
+                        <Button
+                            text={promo.code}
+                            href="/user/promotions"
+                            className={styles.promocodebtn}
+                        />
+                    </div>
+                );
+            })}
         </>
     )
 }

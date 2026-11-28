@@ -7,88 +7,147 @@ import styles from "./OverviewModal.module.css"
 import ScheduleCard from "src/components/ui/flexboxes/ScheduleCard";
 import { mapDeliveryType, mapBookingStatus } from "src/types/booking/bookingStatus";
 import ClientInfoCard from "src/components/ui/flexboxes/ClientInfoCard";
-import { bookingScheduleData } from "../../../../../services/bookingService/bookingMockData";
-import { clientInfoData } from "src/services/userService/mock";
 import Button from "src/components/ui/Button/Button";
 import { controlpanelbasepath } from "src/components/ui/Modals/CompanyUser/Admin/ControlPanel/ControlPanelSidebar";
-import { useGetUsers } from "src/hooks/companyUser/useUser/useUser";
-import { useGetbookings } from "src/hooks/booking/useBooking";
+import {
+    useAdminDashboardOverview,
+    useStaffDashboardOverview,
+} from "src/hooks/dashboard/useDashboard";
+import { InlineState } from "src/components/ui/ErrorState/ErrorState";
+import type {
+    DashboardRevenueDto,
+    DashboardScheduleItemDto,
+} from "src/types/dashboard/dashboard.dto";
+import type { CurrencyTypeValue } from "src/types/laundrocleanServices/laundroservices";
+
+const CURRENCY_LABELS: Record<CurrencyTypeValue, string> = {
+    NAIRA: "₦",
+    DOLLAR: "$",
+    POUNDS: "£",
+};
+
+function formatRevenue(revenue: DashboardRevenueDto[]): string {
+    if (revenue.length === 0) return "0";
+
+    return revenue
+        .map((item) => {
+            const amount = item.amount.toLocaleString(undefined, {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2,
+            });
+            return `${CURRENCY_LABELS[item.currency]}${amount}`;
+        })
+        .join(" · ");
+}
+
+function formatTime(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "UTC",
+    });
+}
 
 export default function Overview() {
     const { user } = useCompanyUserMenu();
-    const userQueryParams = {
-        status: "active"
-    } as const
-    const { data: totalClientUsersData } = useGetUsers({ type: "CLIENT" }, userQueryParams)
-    const clientUsers = Array.isArray(totalClientUsersData?.data)
-        ? totalClientUsersData.data
-        : [];
-    
+    const isAdmin = user?.uiRole === "ADMIN";
+    const isStaff = user?.uiRole === "STAFF";
 
-    const { data: bookingData } = useGetbookings({});
-    const activeConfirmedBookings = Array.isArray(bookingData?.data)
-        ? bookingData.data
-        : [];
+    const adminOverview = useAdminDashboardOverview(isAdmin);
+    const staffOverview = useStaffDashboardOverview(isStaff);
 
     if (!user.uiRole) return null;
 
-    const config = roleConfig[user.uiRole];
-
-    const activeBookings = activeConfirmedBookings.filter(
-        (booking) => {
-            return booking.status !== "PENDING"
-                && booking.status !== "CANCELLED"
-                && booking.status !== "DELIVERED"
-                && booking.status !== "COMPLETED"
-                && booking.isActive
-        }
-    )
-
-    const totalClientUsers = clientUsers.filter(
-        (user) => {
-            return user.user.isActive
-        }
-    )
-
-    const stats = {
-        activeClient: totalClientUsers.length,
-        activeBookings: activeBookings.length
+    if (isAdmin && adminOverview.isLoading) {
+        return <InlineState message="Loading dashboard overview..." />;
     }
 
-    const mappedDelivery = bookingScheduleData.map((item) => ({
-        ...item,
-        deliveryType: mapDeliveryType(item.deliveryType)
-    }))
+    if (isAdmin && adminOverview.isError) {
+        return (
+            <InlineState
+                message="We couldn't load the dashboard overview."
+                onRetry={() => void adminOverview.refetch()}
+            />
+        );
+    }
 
-    const mappedSchedule = mappedDelivery.map((item) => ({
-        ...item,
-        status: mapBookingStatus(item.status, { deliveryType: item?.deliveryType }),
-    }))
+    if (isStaff && staffOverview.isLoading) {
+        return <InlineState message="Loading your assigned work..." />;
+    }
 
+    if (isStaff && staffOverview.isError) {
+        return (
+            <InlineState
+                message="We couldn't load your assigned work."
+                onRetry={() => void staffOverview.refetch()}
+            />
+        );
+    }
+
+    const config = roleConfig[user.uiRole];
+    const adminData = isAdmin ? adminOverview.data?.data : undefined;
+    const staffData = isStaff ? staffOverview.data?.data : undefined;
+
+    const stats: Record<string, number | string> = isAdmin
+        ? {
+            dailyRevenue: formatRevenue(adminData?.stats.dailyRevenue ?? []),
+            activeBookings: adminData?.stats.activeBookings ?? 0,
+            activeClient: adminData?.stats.activeClient ?? 0,
+            dailyBookings: adminData?.stats.dailyBookings ?? 0,
+        }
+        : {
+            assignedBookings: staffData?.stats.assignedBookings ?? 0,
+            assignedCustomers: staffData?.stats.assignedCustomers ?? 0,
+            dailyBookings: staffData?.stats.dailyBookings ?? 0,
+        };
+
+    const mappedSchedule = (adminData?.schedule ?? staffData?.schedule ?? []).map(
+        (item: DashboardScheduleItemDto) => {
+            const deliveryType = mapDeliveryType(item.deliveryType);
+            return {
+                ...item,
+                time: formatTime(item.time),
+                deliveryType,
+                status: mapBookingStatus(item.status, { deliveryType }),
+            };
+        }
+    );
+
+    const customers = (adminData?.customers ?? staffData?.customers ?? []).map(
+        (customer) => ({
+            id: customer.id,
+            firstName: customer.firstName,
+            lastName: customer.lastName,
+            email: customer.email,
+            isActive: customer.isActive,
+        })
+    );
 
     const clientInfoHeaderData = {
         header: config.clientInfoCardTitle,
         subheading: config.clientInfoCardMessage,
     }
 
-    // clientinfodetails will come from calendar
-
-
     return (
         <div className={styles.overviewmodalcontainer}>
             <section aria-label="Analysis Card" className={styles.statcardbox}>
                 {config.statCards?.map((card) => {
                     const meta = statMeta[card.key as keyof typeof statMeta];
+                    const isRevenueCard = card.key === "dailyRevenue";
 
                     return (
                         <StatCard
                             key={card.key}
                             header={card.title}
-                            text={meta?.text}
+                            text={isRevenueCard ? "" : meta?.text}
                             icon={meta?.icon}
                             iconColor={meta.iconColor}
-                            unit={meta?.unit}
-                            value={stats[card.key as keyof typeof stats]}
+                            unit={isRevenueCard ? "" : meta?.unit}
+                            value={stats[card.key]}
                         />
                     );
                 })}
@@ -96,10 +155,22 @@ export default function Overview() {
             {user?.uiRole === "ADMIN" && <Button text="View Reports" className={styles.viewreportbtn} href={`${controlpanelbasepath}/reports-analysis`} />}
 
             <section aria-label="Information Section" className={styles.infosection}>
-                <ScheduleCard items={mappedSchedule} />
+                <ScheduleCard
+                    items={mappedSchedule}
+                    emptyMessage={
+                        isStaff
+                            ? "No bookings assigned to you today."
+                            : "No bookings scheduled for today."
+                    }
+                />
                 <ClientInfoCard
                     title={clientInfoHeaderData}
-                    items={clientInfoData}
+                    items={customers}
+                    emptyMessage={
+                        isStaff
+                            ? "No customers assigned to you yet."
+                            : "No customers with bookings yet."
+                    }
                 />
             </section>
         </div>

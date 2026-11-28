@@ -32,6 +32,10 @@ describe('PromoUsage Controller', () => {
 	});
 
 	afterAll(async () => {
+		await prisma.promoUsage.deleteMany({ where: { userId: user.id } });
+		await prisma.promoCode.delete({ where: { id: promo.id } });
+		await prisma.service.delete({ where: { id: service.id } });
+		await prisma.user.delete({ where: { id: user.id } });
 		await prisma.$disconnect();
 	});
 

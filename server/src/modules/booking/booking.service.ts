@@ -327,7 +327,12 @@ const createBooking = async (
 };
 
 // for client and companyuser same approach as create
-const updateBooking = async (input: UpdateBookingInput, where: BookingWhereUniqueInput | string): Promise<{ booking: Booking, warning?: string }> => {
+const updateBooking = async (
+    input: UpdateBookingInput,
+    where: BookingWhereUniqueInput | string,
+    currentUser?: { id?: string; type?: string },
+    isAdmin: boolean = false
+): Promise<{ booking: Booking, warning?: string }> => {
     let bookingWarning: string | undefined;
     const booking = await prisma.$transaction(async (tx) => {
         try {
@@ -342,6 +347,12 @@ const updateBooking = async (input: UpdateBookingInput, where: BookingWhereUniqu
 
             if (!booking) {
                 throw new NotFoundError('Booking not found');
+            }
+
+            if (currentUser?.type === 'CLIENT' && !isAdmin) {
+                if (!booking.profile || booking.profile.userId !== currentUser.id) {
+                    throw new ForbiddenError('Access denied: booking does not belong to the client');
+                }
             }
 
             const price = await ServicepriceService.getServicePrice({
@@ -803,11 +814,24 @@ const updateBookingStatus = async (
     return updated;
 };
 
-const softDeleteBooking = async (where: BookingWhereUniqueInput | string, isAdmin: boolean = false): Promise<void> => {
+const softDeleteBooking = async (
+    where: BookingWhereUniqueInput | string,
+    isAdmin: boolean = false,
+    currentUser?: { id?: string; type?: string }
+): Promise<void> => {
     const whereObj = normalizeWhere(where);
 
-    const booking = await prisma.booking.findUnique({ where: whereObj });
+    const booking = await prisma.booking.findUnique({
+        where: whereObj,
+        include: { profile: true },
+    });
     if (!booking) throw new NotFoundError('Booking not found');
+
+    if (currentUser?.type === 'CLIENT' && !isAdmin) {
+        if (!booking.profile || booking.profile.userId !== currentUser.id) {
+            throw new ForbiddenError('Access denied: booking does not belong to the client');
+        }
+    }
 
     // Clients can only cancel when booking status is PENDING
     if (!isAdmin) {

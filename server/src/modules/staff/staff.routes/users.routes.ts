@@ -5,6 +5,7 @@ import { PERMISSIONS } from '../../../constants/permissions.js';
 
 const router = Router();
 
+router.use(UserAuth.authenticate());
 router.use(UserAuth.requireCompanyUser());
 
 // will be used for searching up users

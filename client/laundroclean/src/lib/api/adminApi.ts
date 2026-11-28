@@ -14,6 +14,7 @@ import { RoleDto, RolesDto, UserRoleDto } from "src/types/roles/role.dto";
 import { GetUsersParams, UpdateUserStatusPayload } from "src/types/users/user";
 import { UserDto, UserProfileDto } from "src/types/users/user.dto";
 import { PaginationParamQuery } from "src/types/pagination";
+import { AdminOverviewDto } from "src/types/dashboard/dashboard.dto";
 
 export const adminApi = {
     registerUser: (payload: RegisterPayload) =>
@@ -114,6 +115,9 @@ export const adminApi = {
             method: "PATCH",
             body: JSON.stringify(payload),
         }),
+
+    getDashboardOverview: () =>
+        apiRequest<AdminOverviewDto>('/admin/dashboard/overview'),
 
     searchBookings: (params?: CompanyListBookingsQueryParam) =>
         apiRequest<ListBookingsDto>('/admin/bookings', {
