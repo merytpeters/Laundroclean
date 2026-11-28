@@ -58,7 +58,7 @@ describe('Profile Routes (integration)', () => {
     });
 
     token = await tokenService.createAccessToken(user.id);
-  });
+  }, 30000);
 
   afterAll(async () => {
     await prisma.timeSlot.deleteMany();
@@ -110,5 +110,28 @@ describe('Profile Routes (integration)', () => {
     const res = await request(appInstance).delete('/api/v1/profile/pic').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('success', true);
+  });
+
+  it('GET /api/v1/profile requires authentication', async () => {
+    const res = await request(appInstance).get('/api/v1/profile');
+    expect(res.status).toBe(401);
+  });
+
+  it('PATCH /api/v1/profile rejects invalid profile data', async () => {
+    const res = await request(appInstance)
+      .patch('/api/v1/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ phoneNumber: 'x'.repeat(31) });
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('success', false);
+  });
+
+  it('PATCH /api/v1/profile/pic rejects non-image uploads', async () => {
+    const res = await request(appInstance)
+      .patch('/api/v1/profile/pic')
+      .set('Authorization', `Bearer ${token}`)
+      .attach('avatar', Buffer.from('not an image'), 'notes.txt', { contentType: 'text/plain' });
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('success', false);
   });
 });

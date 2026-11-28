@@ -15,7 +15,10 @@
     "db:studio": "prisma studio",
     "lint": "eslint . --ext .ts,.js",
     "lint:fix": "eslint . --ext .ts,.js --fix",
-    "db:seed:admin": "node --loader ts-node/esm prisma/seed.admin.ts"
+    "db:seed:admin": "node --loader ts-node/esm prisma/seed.admin.ts",
+    "db:seed:staff": "node --loader ts-node/esm prisma/seed.staff.ts",
+    "db:seed:client": "node --loader ts-node/esm prisma/seed.client.ts",
+    "db:seed:local": "npm run db:seed:admin && npm run db:seed:staff && npm run db:seed:client"
   },
   "keywords": [],
   "author": "Merit Edafe",

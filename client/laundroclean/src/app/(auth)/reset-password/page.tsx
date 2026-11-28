@@ -21,6 +21,7 @@ function ResetPasswordContent() {
             label: "Password",
             inputProps: {
                 id: "password",
+                name: "password",
                 type: "password",
                 placeholder: "Enter your password",
                 required: true,
@@ -29,9 +30,10 @@ function ResetPasswordContent() {
         {
             label: "Re-enter password",
             inputProps: {
-                id: "password",
+                id: "confirmPassword",
+                name: "confirmPassword",
                 type: "password",
-                placeholder: "Enter your password",
+                placeholder: "Re-enter your password",
                 required: true,
             },
         },
@@ -47,11 +49,17 @@ function ResetPasswordContent() {
     
         const data = new FormData(e.currentTarget);
         const password = String(data.get("password") ?? "");
+        const confirmPassword = String(data.get("confirmPassword") ?? "");
         const token = tokenfromURl;
 
         const pwdError = validatePassword(password);
             if (pwdError) {
             toast.error(pwdError);
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            toast.error("Passwords do not match");
             return;
         }
     
@@ -72,7 +80,7 @@ function ResetPasswordContent() {
                         <Link
                           href="/login"
                         >
-                            Back to sign In
+                            Back to sign in
                         </Link>
                     </span>
                 ): (

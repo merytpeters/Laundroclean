@@ -94,7 +94,7 @@ export default function AdminDashboard() {
             {activeMenu === "overview" && <Overview />}
             {activeMenu === "bookings" && <BookingModal />}
             {activeMenu === "delivery" && <DeliveryModal />}
-            {activeMenu === "calendar" && <CalendarModal id="" title="" start="" end="" allDay />}
+            {activeMenu === "calendar" && <CalendarModal />}
             {activeMenu === "payment" && <PaymentModal user={authUser} bookingId={bookingId} bookingUserId={bookingUserId} amount={amount} currency={currency} />}
         </div>
     )

@@ -10,6 +10,9 @@ export interface BaseUser {
     updatedAt?: string;
     deletedAt?: string;
     isActive: boolean;
+    isVerified?: boolean;
+    emailVerifiedAt?: string;
+    mustChangePassword?: boolean;
 }
 
 export interface Client extends BaseUser {
@@ -66,16 +69,17 @@ export type UserPayload = {
     role?: number | { title: string; level?: number; permissions?: string[] } | null;
 }
 
+// Mirrors the backend profileSchema: optional fields may also be explicitly cleared with null.
 export type ProfilePayload = {
-    firstName?: string;
-    lastName?: string;
-    phoneNumber?: string;
-    addressLine1?: string;
-    addressLine2?: string;
-    city?: string;
-    state?: string;
-    postalCode?: string;
-    paymentMethodToken?: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    phoneNumber?: string | null;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    paymentMethodToken?: string | null;
     isTemp?: boolean;
 }
 

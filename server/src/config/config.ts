@@ -21,6 +21,8 @@ const env = (variable: string, defaultValue?: string): any => {
         }
         return process.env.RESEND_API_KEY;
       case 'RESET_TOKEN_EXPIRES': return '60m';
+      case 'VERIFICATION_TOKEN_EXPIRES': return '24h';
+      case 'EMAIL_FROM': return 'laundroclean@yahoo.com';
       case 'CLIENT_URL': return nodeEnv === 'test' ? 'http://localhost:3000' : 'http://localhost:3000';
       case 'APP_NAME': return 'LaundroClean';
       case 'CLOUDINARY_URL': 
@@ -63,6 +65,15 @@ const optionalEnv = (variable: string, defaultValue?: string): string | undefine
   return process.env[variable] ?? defaultValue;
 };
 
+const parseTrustProxy = (value?: string): boolean | number | string | undefined => {
+  if (!value) return undefined;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+
+  const hops = Number(value);
+  return Number.isFinite(hops) && hops >= 0 ? hops : value;
+};
+
 const config = {
   NODE_ENV: env('NODE_ENV', 'development'),
   PORT: env('PORT'),
@@ -76,6 +87,8 @@ const config = {
   APP_NAME: env('APP_NAME'),
   CLIENT_URL: env('CLIENT_URL'),
   RESET_TOKEN_EXPIRES: env('RESET_TOKEN_EXPIRES'),
+  VERIFICATION_TOKEN_EXPIRES: env('VERIFICATION_TOKEN_EXPIRES', '24h'),
+  EMAIL_FROM: env('EMAIL_FROM', 'laundroclean@yahoo.com'),
   CLOUDINARY_URL: env('CLOUDINARY_URL'),
   ADMIN_ROLE_LEVEL: Number(env('ADMIN_ROLE_LEVEL')),
   GEOCODER_USER_AGENT: env('GEOCODER_USER_AGENT'),
@@ -91,6 +104,8 @@ const config = {
   // RL_PAYMENT_MAX: Number(env('RL_PAYMENT_MAX')),
   RL_AUTH_WINDOW_MS: Number(env('RL_AUTH_WINDOW_MS')),
   RL_AUTH_MAX: Number(env('RL_AUTH_MAX')),
+  RATE_LIMIT_DEBUG: optionalEnv('RATE_LIMIT_DEBUG') === 'true',
+  TRUST_PROXY: parseTrustProxy(optionalEnv('TRUST_PROXY')),
   ALLOWED_ORIGINS: env('ALLOWED_ORIGINS')
     ? env('ALLOWED_ORIGINS').split(',').map((url: string) => url.trim())
     : ['http://localhost:3000'],

@@ -26,9 +26,10 @@ export function useGetUsers(
     }
 ) {
     const { authUser } = useAuth();
+    const role = authUser?.type === "COMPANYUSER" ? authUser.uiRole : undefined;
 
     return useQuery<ApiResponse<UserProfileDto[]> | null>({
-        queryKey: adminUseUserKeys.list({ ...params, type }),
+        queryKey: adminUseUserKeys.list(params, role),
         queryFn: () => {
             if (authUser?.type === "COMPANYUSER") {
                 if (authUser.uiRole === "ADMIN") {

@@ -1107,7 +1107,7 @@ function ServicesList({ user, isActive = true }: AllServicesProps) {
 }
 
 export default function AllServices(props: AllServicesProps) {
-    const [activeLocationView, setActiveLocationView] = useState<LocationViewType| null>(null);
+    const [activeLocationView, setActiveLocationView] = useState<LocationViewType | null>(null);
 
     const [activeMapView, setActiveMapView] = useState<MapView | null>(null);
     // const totalPages = 1;

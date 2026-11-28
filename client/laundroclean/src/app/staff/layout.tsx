@@ -26,7 +26,7 @@ export default function StaffLayout({
     );
   }
 
-  if (!authUser || authUser.type !== "COMPANYUSER") {
+  if (!authUser || authUser.type !== "COMPANYUSER" || authUser.uiRole !== "STAFF") {
     return null;
   }
 

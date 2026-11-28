@@ -12,7 +12,7 @@ router.use(UserAuth.requireCompanyAdmin());
 router.post(
     '/company-user/register',
     authLimiter,
-    validate(AuthValidation.signupSchema),
+    validate(AuthValidation.companyUserCreateSchema),
     AdminController.companyRegister
 );
 

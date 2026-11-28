@@ -3,11 +3,13 @@ import styles from './AllPromotions.module.css';
 import { CompanyUser, Client } from 'src/types/users/user';
 import { formatDateTime } from 'src/utils/globalTimezone';
 import { FaPen } from 'react-icons/fa';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FaX } from 'react-icons/fa6';
-import { useDeactivatePromoCode, useDeletePromoCodes, useReactivatePromoCode } from 'src/hooks/promoCodes/usePromoCode';
+import { useDeactivatePromoCode, useDeletePromoCodes, useReactivatePromoCode, useUpdatePromoCode } from 'src/hooks/promoCodes/usePromoCode';
 import Button from '../../Button/Button';
 import { toast } from 'sonner';
+import { UpdatePromoCodeFormValues } from 'src/types/laundrocleanServices/promoCode';
+import { useForm } from 'react-hook-form';
 
 
 interface AllPromotionsUIProps {
@@ -23,10 +25,16 @@ export function PromotionsListCard({ user, promoList }: AllPromotionsUIProps) {
     const isCompanyUser = user.type === "COMPANYUSER";
     const isClient = user.type === "CLIENT";
     const [isEditing, setIsEditing] = useState<boolean>(false)
+    const [isEditingPromoId, setIsEditingPromoId] = useState<string| null>(null);
     const [selectedPromoIds, setSelectedPromoIds] = useState<string[]>([]);
+    const [deletePromo, setIsDeleting] = useState<boolean>(false);
     const softDeleteMutation = useDeactivatePromoCode();
     const hardDeleteMutation = useDeletePromoCodes();
     const reactivationMutation = useReactivatePromoCode();
+    const updatePromoMutation = useUpdatePromoCode();
+    const spanRef = useRef<
+            Record<string, Record<string, HTMLSpanElement | null>>
+        >({});
 
     // setSelectedPromoIds((prev) => [...prev, item])
     const handleCheckboxChange = (
@@ -54,7 +62,38 @@ export function PromotionsListCard({ user, promoList }: AllPromotionsUIProps) {
         reactivationMutation.mutate(value)
     }
 
-    console.log("Selected Promo Items:", selectedPromoIds)
+    const handleCancel = () => {
+        setIsEditingPromoId(null);
+    }
+
+    /*const handleKeyDown = (
+        e: React.KeyboardEvent<HTMLSpanElement>
+    ) => {
+        if (e.key === "Escape") {
+            e.preventDefault();
+
+            handleCancel();
+        }
+    };
+
+    const handleSave = async (
+        promo: PromoCodeDto
+    ) => {
+
+        const 
+        try {
+            await updatePromoMutation.mutateAsync({
+                id,
+                payload: {}
+            })
+        } catch (error) {
+            console.error(
+                "Failed to update promo item:",
+                error
+            );
+    }*/
+
+    //console.log("Selected Promo Items:", selectedPromoIds)
 
     return (
         <section className={styles.promotionslistcardcontainer}>
@@ -63,7 +102,13 @@ export function PromotionsListCard({ user, promoList }: AllPromotionsUIProps) {
                     <FaPen className={styles.fapen} onClick={() => setIsEditing(true)} />
                     {promoList?.map((promoDetails) => (
                         <span key={promoDetails.id} className={styles.promolistrow}>
-                            <span className={styles.promolistitem}><b>Code: {promoDetails.code}</b></span>
+                            <span
+                                //ref={spanRef}
+                                //contentEditable={}
+                                //suppressContentEditableWarning
+                                //onInput={handleInput}
+                                //onKeyDown={handleKeyDown}
+                                className={styles.promolistitem}><b>Code: {promoDetails.code}</b></span>
                             <span className={styles.promolistitem}><b>Description: {promoDetails.description}</b></span>
                             <span className={styles.promolistitem}><b>Service: {promoDetails.service?.name}</b></span>
                             <span className={styles.promolistitem}><b>Promo Type: {promoDetails.type}</b></span>
@@ -100,8 +145,24 @@ export function PromotionsListCard({ user, promoList }: AllPromotionsUIProps) {
                 </span>
             ) : (
                 <span className={styles.promotionslistcardcontainer}>
+                    <FaX className={styles.fapen} onClick={() => setIsEditing(false)} style={{ cursor: "pointer" }} />
                     {/** expan on this next */}
-                    <Button text="Permanent Delete" onClick={() => toast.warning("This action is permanent and deletes all usage analysis data on this promocode")}/><FaX className={styles.fapen} onClick={() => setIsEditing(false)} />
+                    <Button text="Permanent Delete" className={styles.harddeletebtn} onClick={() => {
+                        toast.warning(
+                            "This action is permanent and deletes all usage analysis data on this promocode. If the promocode is no longer needed you can deactivate instead by clicking the active button, this saves the promousage data."
+                        )
+                        setIsDeleting(true)
+                    }} />
+                    {deletePromo && (
+                        <span>
+                            <span className={styles.overlay}></span>
+                            <span className={styles.overlayitems}>
+                                <Button text="Continue" className={styles.harddeletebtn} onClick={() => handlehardDelete(selectedPromoIds)} />
+                                <FaX onClick={() => setIsDeleting(false)} style={{ cursor: "pointer" }} />
+                            </span>
+                        </span>
+                    )}
+
                     {promoList?.map((promoDetails) => (
                         <span key={promoDetails.id} className={styles.promolistrow}>
                             <input type="checkbox" checked={selectedPromoIds?.includes(

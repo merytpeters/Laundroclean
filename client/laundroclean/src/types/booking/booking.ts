@@ -61,6 +61,7 @@ export type UpdateBookingPayload = {
     itemCount?: number;
     additionalNotes?: string;
     dropOffPointId?: string;
+    assignedToId?: string;
 }
 
 export type BookingStatusPayload = {

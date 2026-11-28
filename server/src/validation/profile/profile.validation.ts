@@ -1,15 +1,18 @@
 import z from 'zod';
+import { passwordSchema } from '../auth/auth.validation.js';
+
+const optionalText = (max: number) => z.string().trim().max(max).nullable();
 
 const baseProfileSchema = z.object({
-  firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  phoneNumber: z.string().nullable(),
-  addressLine1: z.string().nullable(),
-  addressLine2: z.string().nullable(),
-  city: z.string().nullable(),
-  state: z.string().nullable(),
-  postalCode: z.string().nullable(),
-  paymentMethodToken: z.string().nullable(),
+  firstName: optionalText(80),
+  lastName: optionalText(80),
+  phoneNumber: optionalText(30),
+  addressLine1: optionalText(200),
+  addressLine2: optionalText(200),
+  city: optionalText(80),
+  state: optionalText(80),
+  postalCode: optionalText(20),
+  paymentMethodToken: optionalText(255),
 });
 
 const profileSchema = baseProfileSchema.partial();
@@ -23,8 +26,11 @@ const tempProfileSchema = profileSchema.extend({
 export type TempProfileSchema = z.infer<typeof tempProfileSchema>
 
 const changePasswordSchema = z.object({
-  currentPassword: z.string().min(7),
-  newPassword: z.string().min(7),
+  currentPassword: z.string().min(1),
+  newPassword: passwordSchema,
+}).refine((data) => data.newPassword !== data.currentPassword, {
+  message: 'New password must be different from the current password',
+  path: ['newPassword'],
 });
 
 export type ChangePasswordSchema = z.infer<typeof changePasswordSchema>

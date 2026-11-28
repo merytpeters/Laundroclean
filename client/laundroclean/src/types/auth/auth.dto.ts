@@ -4,6 +4,7 @@ export type AuthResponseDto = {
     user: UserDto;
     profile?: unknown;
     accessToken: string;
+    defaultPassword?: string;
 };
 
 export type LoginResponseDto = {

@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { useMutation } from "@tanstack/react-query";
-import { registerUserService, loginUserService, forgotPasswordService, resetPasswordService, logoutService, refreshSessionService } from "src/services/authService/auth.service";
+import { registerUserService, loginUserService, forgotPasswordService, resetPasswordService, logoutService, refreshSessionService, verifyEmailService, resendVerificationService } from "src/services/authService/auth.service";
 import { useRouter } from "next/navigation";
 import { clearAccessToken, setAccessToken } from "src/lib/api/auth-store";
 import { useAuth } from "src/context/AuthContext";
@@ -36,7 +36,11 @@ export function useLoginUser() {
                 setAuthProfile(null);
             }
 
-            if (user.type === "CLIENT") {
+            if (user.mustChangePassword) {
+                router.push("/change-password");
+            } else if (user.type === "CLIENT" && user.isVerified === false) {
+                router.push(`/verify-email?email=${encodeURIComponent(user.email)}`);
+            } else if (user.type === "CLIENT") {
                 router.push("/user/dashboard");
             } else if (user.uiRole === "ADMIN") {
                 router.push("/admin/dashboard#overview");
@@ -87,6 +91,32 @@ export function useForgotPassword() {
 export function useResetPassword() {
     return useMutation({
         mutationFn: resetPasswordService,
+
+        onSuccess(data) {
+            toast.success(data.message);
+        },
+        onError(error) {
+            toast.error(error.message);
+        }
+    })
+}
+
+export function useVerifyEmail() {
+    return useMutation({
+        mutationFn: verifyEmailService,
+
+        onSuccess(data) {
+            toast.success(data.message);
+        },
+        onError(error) {
+            toast.error(error.message);
+        }
+    })
+}
+
+export function useResendVerification() {
+    return useMutation({
+        mutationFn: resendVerificationService,
 
         onSuccess(data) {
             toast.success(data.message);

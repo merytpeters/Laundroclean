@@ -26,7 +26,12 @@ export default function AdminProfileSettings() {
   }
 
   if (!authUser || !authProfile) {
-    return null;
+    return (
+      <ErrorState
+        message="We couldn't find your profile."
+        onRetry={refetch}
+      />
+    );
   }
 
   return (

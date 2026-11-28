@@ -34,11 +34,24 @@ interface ProviderProps {
   initialMenuItems?: MenuItem[];
 }
 
+const getInitialMenu = (): string => {
+  if (typeof window === "undefined") return "overview";
+
+  try {
+    // Read synchronously so dashboards do not mount "overview" and fetch it
+    // before switching to a remembered tab.
+    if (window.location.hash === "#settings") return "settings";
+    return localStorage.getItem("companyUserActiveMenu") ?? "overview";
+  } catch {
+    return "overview";
+  }
+};
+
 export const CompanyUserMenuProvider = ({ children, initialMenuItems = [], user }: ProviderProps) => {
   const [menuItems, setMenuItems] = useState<MenuItem[]>(initialMenuItems);
   const [bookingInfo, setBookingInfoState] = useState<{ bookingId?: string; bookingUserId?: string } | undefined>(undefined);
 
-  const [activeMenu, setActiveMenuState] = useState<string>("overview");
+  const [activeMenu, setActiveMenuState] = useState<string>(getInitialMenu);
 
   const setActiveMenu = useCallback((key: string,) => {
     try {
@@ -67,8 +80,6 @@ export const CompanyUserMenuProvider = ({ children, initialMenuItems = [], user 
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("companyUserActiveMenu");
-      if (saved) setActiveMenuState(saved);
       const syncMenuWithHash = () => {
         switch (window.location.hash) {
           case "#settings":

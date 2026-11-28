@@ -57,7 +57,7 @@ export default function CreateNewPromo({ data, services, onClose }: PromoCodePro
         : "";
 
     const handleCreatePromo = async (values: PromoCodeFormValues) => {
-        console.log("FORM VALUES:", values);
+        //console.log("FORM VALUES:", values);
 
         const {
             startTime,
@@ -71,20 +71,26 @@ export default function CreateNewPromo({ data, services, onClose }: PromoCodePro
             expiresAt: toUTCISOString(values.expiresAt, expiryTime),
         };
 
-        console.log("START DATE:", values.startsAt);
-        console.log("START TIME:", startTime);
-        console.log("CONVERTED START:", payload.startsAt);
+        // console.log("START DATE:", values.startsAt);
+        // console.log("START TIME:", startTime);
+        // console.log("CONVERTED START:", payload.startsAt);
 
-        console.log("EXPIRY DATE:", values.expiresAt);
-        console.log("EXPIRY TIME:", expiryTime);
-        console.log("CONVERTED EXPIRY:", payload.expiresAt);
+        // console.log("EXPIRY DATE:", values.expiresAt);
+        // console.log("EXPIRY TIME:", expiryTime);
+        // console.log("CONVERTED EXPIRY:", payload.expiresAt);
 
-        console.log("FINAL PAYLOAD:", payload);
+        // console.log("FINAL PAYLOAD:", payload);
 
-        createPromoMutation.mutate({ payload });
+        createPromoMutation.mutate({ payload }, 
+            {
+                onSuccess: () => {
+                    onClose();
+                }
+            }
+        );
     };
 
-    console.log("Currency:", formData.getValues("currency"))
+    // console.log("Currency:", formData.getValues("currency"))
 
     return (
         <form onSubmit={formData.handleSubmit(handleCreatePromo)} className={styles.promoform}>

@@ -15,7 +15,7 @@ const getUser = asyncHandler(async (req, res) => {
     res.status(200).json({
         success: true,
         data: profile,
-        message: 'Profile retrieved successfuly'
+        message: 'Profile retrieved successfully'
     });
 });
 

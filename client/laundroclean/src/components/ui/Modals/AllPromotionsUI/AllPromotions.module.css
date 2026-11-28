@@ -9,6 +9,44 @@
     align-self: self-end;
 }
 
+.harddeletebtn {
+    display: flex;
+    align-self: flex-end;
+    width: fit-content;
+    padding: 0.4em 0.5em;
+    background-color: red;
+    border-radius: 4px;
+    margin-right: 6em;
+}
+
+.overlay {
+  position: fixed;
+  z-index: 9999;
+  background-color: transparent;
+  width: 100vw;
+  height: 100vh;
+  top: 0;
+  left: 0;
+  border-radius: 4px;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+}
+
+.overlayitems {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  position: fixed;
+  background-color: #0f233a;
+  color: #fff;
+  padding: 2em;
+  border-radius: 8px;
+  z-index: 10000;
+  height: fit-content;
+  top: 40%;
+  left: 40%;
+}
+
 .promolistrow {
     display: flex;
     flex-direction: row;

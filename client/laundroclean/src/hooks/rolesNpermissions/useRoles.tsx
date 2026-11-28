@@ -93,11 +93,10 @@ export function useUpdateRole() {
             id,
             payload,
         }: updateRoleMutationVariables) => {
-            if (authUser?.type === "COMPANYUSER") {
-                if (authUser.uiRole === "ADMIN") {
-                    return updateRoleService(id, payload)
-                }
+            if (authUser?.type === "COMPANYUSER" && authUser.uiRole === "ADMIN") {
+                return updateRoleService(id, payload)
             }
+            throw new Error("Only admins can update roles")
         },
         onSuccess(data) {
             queryClient.invalidateQueries({
@@ -116,9 +115,10 @@ export function useDeleteRole() {
 
     const mutation = useMutation({
         mutationFn: async(id: number) => {
-            if (authUser?.type === "COMPANYUSER") {
+            if (authUser?.type === "COMPANYUSER" && authUser.uiRole === "ADMIN") {
                 return deleteRoleService(id)
-            } 
+            }
+            throw new Error("Only admins can delete roles")
         },
 
         onSuccess(data) {

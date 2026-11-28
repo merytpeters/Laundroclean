@@ -3,16 +3,46 @@
 import StatCard from "src/components/ui/flexboxes/StatCard";
 import { AdminCPStatMeta } from "src/components/ui/StatMeta";
 import { roleConfig } from "src/lib/company-user/role-config";
-import { stats } from 'src/services/bookingService/bookingMockData';
 import styles from 'src/app/admin/(without-dashboard-layout)/controlpanel/reports-analysis/reportsanalysis.module.css';
 import RevenueChart from "src/components/ui/Charts/RevenueChart";
 import PromoUsageChart from "src/components/ui/Charts/PromoUsageChart";
 import { useAuth } from "src/context/AuthContext";
 import { LoadingState } from "src/components/ui/ErrorState/ErrorState";
 import ErrorState from "src/components/ui/ErrorState/ErrorState";
+import { useGetUsers } from "src/hooks/companyUser/useUser/useUser";
+import { useGetbookings } from "src/hooks/booking/useBooking";
 
 export default function ControlPanel() {
     const { authUser, isLoading, refetch, isError } = useAuth();
+
+    const { data } = useGetUsers({});
+    const allUsers = data?.data
+
+    const { data: bookingData } = useGetbookings({});
+
+    const allBooking = Array.isArray(bookingData?.data)
+        ? bookingData.data
+        : [];
+
+    const stats = {
+        totalRevenue: 0,
+        totalStaff : allUsers?.filter(
+            (user) => {
+                return user.user.type === "COMPANYUSER"
+            }
+        ).length,
+        
+        totalUsers: allUsers?.filter(
+            (user) => {
+                return user.user
+            }
+        ).length,
+
+        totalFulfilledBookings: allBooking.filter(
+            (booking) =>
+                booking.status === "CUSTOMER_PICKED_UP_FROM_POINT" || booking.status === "COMPLETED" || booking.status === "DELIVERED"
+        ).length,
+    }
     //console.log({ authUser, isLoading, isError });
 
     if (isLoading) {

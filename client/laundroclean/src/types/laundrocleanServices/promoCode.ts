@@ -57,6 +57,14 @@ export type UpdatePromoCodePayload = {
     isActive: boolean;
 }
 
+export type UpdatePromoCodeFormValues =
+    Omit<UpdatePromoCodePayload, "startsAt" | "expiresAt"> & {
+        startsAt: string;
+        startTime: string;
+        expiresAt: string;
+        expiryTime: string;
+    };
+
 {/*export interface PromoCodeResponse {
     data: PromoDetail[];
     pagination: {
