@@ -26,11 +26,23 @@ import {
 } from "src/services/bookingService/booking.service";
 
 import { BookingPayload, BookingStatusPayload, ClientUserListBookingsQueryParam, CompanyListBookingsQueryParam, minimumPickupdaysPayload } from "src/types/booking/booking";
-import { bookingKeys, bookingSettingsKeys } from "./keys";
+import { bookingKeys, bookingSettingsKeys, BookingQueryScope } from "./keys";
 import { toast } from "sonner";
 import { ApiResponse } from "src/lib/api/requests";
 import { BookingDto, BookingSettingsDto, ListBookingsDto } from "src/types/booking/booking.dto";
 
+
+type AuthUser = ReturnType<typeof useAuth>["authUser"];
+
+function getBookingScope(authUser: AuthUser): BookingQueryScope {
+    return {
+        role:
+            authUser?.type === "COMPANYUSER"
+                ? authUser.uiRole ?? "COMPANYUSER"
+                : authUser?.type,
+        userId: authUser?.id,
+    };
+}
 
 type CreateBookingVariable = {
     payload: BookingPayload;
@@ -54,7 +66,7 @@ export function useCreateBooking() {
 
         onSuccess(data) {
             queryClient.invalidateQueries({
-                queryKey: bookingKeys.lists(),
+                queryKey: bookingKeys.all,
             });
             const messageToast = toast.success(data?.message);
             if (data.warning) {
@@ -135,11 +147,12 @@ export function useGetbookings({
     enabled = true
 }: GetBookingsVariables) {
     const { authUser } = useAuth();
+    const scope = getBookingScope(authUser);
 
     return useQuery<ApiResponse<BookingDto | ListBookingsDto> | null>({
         queryKey: id
-            ? bookingKeys.detail(id)
-            : bookingKeys.list(params),
+            ? bookingKeys.detail(id, scope)
+            : bookingKeys.list(params, scope),
         queryFn: () => {
             if (authUser?.type === "COMPANYUSER") {
                 if (authUser.uiRole === "ADMIN") {
@@ -165,11 +178,13 @@ export function useGetClientbookings({
     params,
     enabled = true
 }: GetClientBookingsVariables) {
+    const { authUser } = useAuth();
+    const scope = getBookingScope(authUser);
 
     return useQuery<ApiResponse<BookingDto | ListBookingsDto> | null>({
         queryKey: id
-            ? bookingKeys.detail(id)
-            : bookingKeys.list(params),
+            ? bookingKeys.detail(id, scope)
+            : bookingKeys.list(params, scope),
         queryFn: () =>
             id
                 ? clientGetBookingByIdService(id)
@@ -195,7 +210,7 @@ export function useCancelBookings() {
         },
         onSuccess(data) {
             queryClient.invalidateQueries({
-                queryKey: bookingKeys.lists(),
+                queryKey: bookingKeys.all,
             });
             const messageToast = toast.success(data?.message);
             if (data?.warning) {
@@ -231,7 +246,7 @@ export function useHardDeleteBookings() {
         },
         onSuccess(data) {
             queryClient.invalidateQueries({
-                queryKey: bookingKeys.lists(),
+                queryKey: bookingKeys.all,
             });
             toast.success(data?.message);
         },
@@ -272,7 +287,7 @@ export function useUpdateBookingStatus() {
 
         onSuccess(data) {
             queryClient.invalidateQueries({
-                queryKey: bookingKeys.lists(),
+                queryKey: bookingKeys.all,
             });
             const messageToast = toast.success(data?.message);
             if (data?.warning) {

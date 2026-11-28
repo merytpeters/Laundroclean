@@ -5,8 +5,8 @@ import { useState } from "react";
 
 type ClientInfoItem = {
     id: string;
-    firstName: string;
-    lastName: string;
+    firstName: string | null;
+    lastName: string | null;
     profilepic?: string;
     email: string;
     isActive: boolean;
@@ -20,9 +20,14 @@ interface ClientInfoHeaderProps {
 type ClientInfoProps = {
     title: ClientInfoHeaderProps
     items: ClientInfoItem[];
+    emptyMessage?: string;
 }
 
-export default function ClientInfoCard ({title, items}: ClientInfoProps) {
+export default function ClientInfoCard ({
+    title,
+    items,
+    emptyMessage = "No customers to display yet."
+}: ClientInfoProps) {
     const [expanded, setExpanded] = useState(false);
 
     return (
@@ -31,6 +36,9 @@ export default function ClientInfoCard ({title, items}: ClientInfoProps) {
             <span>{title.subheading}</span>
             
             <section aria-label="Client Info Card" className={`${styles.clientinfo} ${expanded ? styles.expanded : ""}`}>
+                {items.length === 0 && (
+                    <p className={styles.empty}>{emptyMessage}</p>
+                )}
                 {items.map((item)=> (
                     <div key={item.id} className={styles.infoitem}>
                         <span className={styles.profilepicicon}><FaUserCircle size={30}/></span>

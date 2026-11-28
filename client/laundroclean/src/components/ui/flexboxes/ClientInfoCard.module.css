@@ -25,6 +25,12 @@
     max-height: calc(57vh - 8rem);
 }
 
+.empty {
+    color: #536275;
+    margin: 0;
+    font-size: small;
+}
+
 .clientinfo.expanded {
     overflow-y: auto;
     max-height: calc(57vh - 8rem);

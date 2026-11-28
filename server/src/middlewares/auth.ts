@@ -74,6 +74,37 @@ class UserAuth {
     };
   }
 
+  // Attach the requester when a valid access token is supplied, but keep the route public
+  // when no token (or an invalid token) is present.
+  optionalAuthenticate() {
+    return async (req: Request, _res: Response, next: NextFunction) => {
+      const authHeader = req.headers.authorization;
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return next();
+      }
+
+      try {
+        const decoded = tokenService.verifyToken(authHeader.substring(7)) as JWTPayload;
+        if (!decoded || !decoded.id || !decoded.type || decoded.tokenType !== TokenType.ACCESS) {
+          return next();
+        }
+
+        const user = await prisma.user.findUnique({ where: { id: decoded.id }, include: { role: true } });
+        if (!user || (!user.isActive && user.role?.title !== 'ADMIN')) {
+          return next();
+        }
+
+        req.user = {
+          ...user,
+          role: user.role ? { ...user.role, level: user.role.level ?? 0 } : null,
+        };
+        return next();
+      } catch (_error) {
+        return next();
+      }
+    };
+  }
+
   // Check if user type is in allowed list
   requireUserType(...allowedTypes: UserType[]) {
     return (req: Request, res: Response, next: NextFunction) => {

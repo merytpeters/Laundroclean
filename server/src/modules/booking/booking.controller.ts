@@ -34,8 +34,15 @@ const updateBookingController = asyncHandler(async (req, res) => {
     let bookingUpdateData: UpdateBookingSchema = req.body;
 
     const { bookingId } = req.params;
+    const isAdmin = req.user?.role?.title === 'ADMIN';
+    const currentUser = req.user ? { id: req.user.id, type: req.user.type } : undefined;
 
-    const updatedBooking = await BookingService.updateBooking(bookingUpdateData, bookingId);
+    const updatedBooking = await BookingService.updateBooking(
+        bookingUpdateData,
+        bookingId,
+        currentUser,
+        Boolean(isAdmin)
+    );
 
     return res.status(200).json({
         success: true,
@@ -97,7 +104,7 @@ const updateBookingStatusController = asyncHandler(async (req, res) => {
     const isAdmin = req.user?.role?.title === 'ADMIN';
     const currentUser = req.user ? { id: req.user.id, type: req.user.type } : undefined;
     if (statusBody.status === 'CANCELLED') {
-        updated = await BookingService.softDeleteBooking(bookingId, Boolean(isAdmin));
+        updated = await BookingService.softDeleteBooking(bookingId, Boolean(isAdmin), currentUser);
     }
     updated = await BookingService.updateBookingStatus(statusBody, bookingId, Boolean(isAdmin), currentUser);
     return res.status(200).json({
@@ -110,8 +117,9 @@ const updateBookingStatusController = asyncHandler(async (req, res) => {
 const cancelBookingController = asyncHandler(async (req, res) => {
     const { bookingId } = req.params;
     const isAdmin = req.user?.role?.title === 'ADMIN';
+    const currentUser = req.user ? { id: req.user.id, type: req.user.type } : undefined;
 
-    await BookingService.softDeleteBooking(bookingId, Boolean(isAdmin));
+    await BookingService.softDeleteBooking(bookingId, Boolean(isAdmin), currentUser);
 
     return res.status(200).json({
         success: true,

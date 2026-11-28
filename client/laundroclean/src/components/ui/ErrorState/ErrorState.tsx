@@ -34,6 +34,26 @@ export function LoadingState({
     )
 }
 
+export function InlineState({
+    message,
+    onRetry,
+}: StateProps) {
+    return (
+        <span style={{
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.75em",
+            padding: "1.5em",
+            color: "#536275",
+        }}>
+            <span>{message}</span>
+            {onRetry && <Button type="button" onClick={onRetry} text="Try Again" />}
+        </span>
+    )
+}
+
 export function TableLoadingState({
     message = "Your data is loading..."
 }: StateProps) {

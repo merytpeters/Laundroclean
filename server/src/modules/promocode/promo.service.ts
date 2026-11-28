@@ -87,42 +87,32 @@ const createPromo = async (data: {
   return promo;
 };
 
-const getPromos = async (userId?: string) => {
-  const include: Prisma.PromoCodeInclude = {
-    service: {
-      select: {
-        name: true,
-      }
-    },
-    promoUsages: userId
-      ? { 
-        where: 
-        { userId: userId } 
-      }
-      : true,
-  };
+const promoInclude = (userId?: string, includeAllUsages: boolean = false): Prisma.PromoCodeInclude => {
+  if (includeAllUsages) {
+    return {
+      service: { select: { name: true } },
+      promoUsages: true,
+    };
+  }
 
+  return {
+    service: { select: { name: true } },
+    ...(userId ? { promoUsages: { where: { userId } } } : {}),
+  };
+};
+
+const getPromos = async (userId?: string, includeAllUsages: boolean = false) => {
   const promos = prisma.promoCode.findMany({
     orderBy: { createdAt: 'desc' },
-    include,
+    include: promoInclude(userId, includeAllUsages),
   });
   return promos;
 };
 
-const getPromoById = async (id: string, userId?: string) => {
-  const include: Prisma.PromoCodeInclude = {
-    service: {
-      select: {
-        name: true,
-      }
-    },
-    promoUsages: userId
-      ? { where: { userId: userId } }
-      : true,
-  };
+const getPromoById = async (id: string, userId?: string, includeAllUsages: boolean = false) => {
   const promo = prisma.promoCode.findUnique({
     where: { id },
-    include
+    include: promoInclude(userId, includeAllUsages),
   });
   return promo;
 };

@@ -18,7 +18,7 @@ export type PromoCodeDto = {
     startsAt?: string;
     usageLimit?: number;
     isActive: boolean;
-    promoUsages: PromoUsageDto[];
+    promoUsages?: PromoUsageDto[];
 }
 
 export type PromoUsageDto = {

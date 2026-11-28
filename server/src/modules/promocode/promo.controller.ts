@@ -24,8 +24,9 @@ const createPromo = asyncHandler(async (req, res) => {
 const getPromos = asyncHandler(async (req, res) => {
   const user = req.user;
 
+  const isAdmin = user?.type === 'COMPANYUSER' && user.role?.title === 'ADMIN';
   const userId = user?.type === 'CLIENT' ? user.id : undefined;
-  const promos = await PromoService.getPromos(userId);
+  const promos = await PromoService.getPromos(userId, Boolean(isAdmin));
   if (!promos) return res.status(404).json({ success: false, message: 'Promos not found' });
   res.status(200).json({ success: true, data: promos, message: 'Promo codes retrieved successfully' });
 });
@@ -33,8 +34,9 @@ const getPromos = asyncHandler(async (req, res) => {
 const getPromo = asyncHandler(async (req, res) => {
   const user = req.user;
 
+  const isAdmin = user?.type === 'COMPANYUSER' && user.role?.title === 'ADMIN';
   const userId = user?.type === 'CLIENT' ? user.id : undefined;
-  const promo = await PromoService.getPromoById(req.params.id, userId);
+  const promo = await PromoService.getPromoById(req.params.id, userId, Boolean(isAdmin));
   if (!promo) return res.status(404).json({ success: false, message: 'Promo not found' });
   res.status(200).json({ success: true, data: { promo }, message: 'Promo code retrieved successfully' });
 });

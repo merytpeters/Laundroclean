@@ -49,7 +49,7 @@ export const roleConfig: Record<Role, RoleConfig> = {
       {title: "Today's Revenue", key: "dailyRevenue"},
       {title: "Active Bookings", key: "activeBookings"},
       {title: "Total Active Client", key: "activeClient"},
-      {title: "Customer Satisfaction", key: "customerSatisfaction"}
+      {title: "Today's Bookings", key: "dailyBookings"}
     ],
     clientInfoCardTitle : "Customers",
     clientInfoCardMessage: "All Customers with bookings",
@@ -90,8 +90,9 @@ export const roleConfig: Record<Role, RoleConfig> = {
       {label: "Promo", key: "promotions"},
     ],
     statCards: [
-      {title: "Active Bookings", key: "activeBookings"},
-      {title: "Customer Satisfaction", key: "customerSatisfaction"}
+      {title: "Bookings Assigned to You", key: "assignedBookings"},
+      {title: "Customers Assigned to You", key: "assignedCustomers"},
+      {title: "Today's Assigned Bookings", key: "dailyBookings"}
     ],
     clientInfoCardTitle : "Customers Assigned",
     clientInfoCardMessage: "Customers with bookings assigned to you",
