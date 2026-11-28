@@ -1,26 +1,57 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
 import { useForm } from 'react-hook-form';
 import Button from '../Button/Button';
 import styles from './settingsUI.module.css';
-import { FaUser, FaLock, FaCog, FaCreditCard, FaLandmark, FaUserCircle, FaCamera, FaSpinner } from 'react-icons/fa';
-import { useChangePassword, useDeleteProfilePic, useSoftDeleteAccount, useUpdateProfile, useUpdateProfilePic } from 'src/hooks/profile/useProfile';
+import {
+    FaUser,
+    FaLock,
+    FaCog,
+    FaCreditCard,
+    FaLandmark,
+    FaUserCircle,
+    FaCamera,
+    FaSpinner,
+} from 'react-icons/fa';
+import {
+    useDeleteProfilePic,
+    useSoftDeleteAccount,
+    useUpdateProfile,
+    useUpdateProfilePic,
+} from 'src/hooks/profile/useProfile';
 import { ProfileDto, UserDto } from 'src/types/users/user.dto';
 import { toast } from 'sonner';
 import { resizeProfileImage } from 'src/utils/resizePic';
 import { useLogout } from 'src/hooks/auth/useAuth';
-import { ChangePasswordPayload } from 'src/types/users/user';
-import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
-
+import { useAuth } from 'src/context/AuthContext';
+import { PERMISSIONS, type Permission } from 'src/types/roles/permissions';
+import {
+    AddressSettings,
+    GeneralSettings,
+    PaymentSettings,
+    SecuritySettings,
+} from './settingsSections';
+import {
+    getInitialSection,
+    getSettingsRole,
+    type SettingsRole,
+    type SettingsSectionId,
+} from 'src/types/settings/settings';
 
 interface SettingsUIProps {
     user: UserDto;
     profile?: ProfileDto;
 }
 
-type PasswordFormValues = ChangePasswordPayload & { confirmPassword: string };
-type PasswordField = 'currentPassword' | 'newPassword' | 'confirmPassword';
+type SectionConfig = {
+    id: SettingsSectionId;
+    label: string;
+    Icon: ComponentType<{ size?: number }>;
+    roles: SettingsRole[];
+    permission?: Permission;
+};
 
 // Only fields the profile API accepts are sent; email/role/id remain read-only here.
 const PROFILE_FIELDS = [
@@ -34,7 +65,47 @@ const PROFILE_FIELDS = [
     'postalCode',
 ] as const;
 
+const SETTINGS_SECTIONS: SectionConfig[] = [
+    {
+        id: 'general',
+        label: 'General Settings',
+        Icon: FaCog,
+        roles: ['ADMIN', 'STAFF', 'CLIENT'],
+    },
+    {
+        id: 'profilesettings',
+        label: 'Profile Settings',
+        Icon: FaUser,
+        roles: ['ADMIN', 'STAFF', 'CLIENT'],
+    },
+    {
+        id: 'security',
+        label: 'Security & Password',
+        Icon: FaLock,
+        roles: ['ADMIN', 'STAFF', 'CLIENT'],
+    },
+    {
+        id: 'addresses',
+        label: 'Addresses',
+        Icon: FaLandmark,
+        roles: ['CLIENT'],
+    },
+    {
+        id: 'paymentmethods',
+        label: 'Payment Method',
+        Icon: FaCreditCard,
+        roles: ['ADMIN', 'STAFF', 'CLIENT'],
+        permission: PERMISSIONS.PAYMENT.VIEW,
+    },
+];
+
 export default function SettingsUI({ user, profile }: SettingsUIProps) {
+    const role = getSettingsRole(user);
+    const { hasPermission } = useAuth();
+    // Clients do not use role permissions. Company users get the section from
+    // payment:view; bankaccount:view still gates the account list inside it.
+    const canViewPaymentMethods =
+        role === "CLIENT" || hasPermission(PERMISSIONS.PAYMENT.VIEW);
     const [isEditing, setIsEditing] = useState(false);
     const updateProfileMutation = useUpdateProfile();
     const uploadProfilepicMutation = useUpdateProfilePic();
@@ -45,13 +116,11 @@ export default function SettingsUI({ user, profile }: SettingsUIProps) {
     const deleteProfilePicMutation = useDeleteProfilePic();
     const softDeleteAccountMutation = useSoftDeleteAccount();
     const [confirmDestructive, setConfirmDestructive] = useState(false);
-    const [currentDisplay, setCurrentDisplay] = useState('');
-    const changePasswordMutation = useChangePassword();
-    const [visiblePasswords, setVisiblePasswords] = useState<Record<PasswordField, boolean>>({
-        currentPassword: false,
-        newPassword: false,
-        confirmPassword: false,
-    });
+    const [currentDisplay, setCurrentDisplay] = useState<SettingsSectionId>(() =>
+        typeof window === 'undefined'
+            ? 'general'
+            : getInitialSection(window.location.hash, role, canViewPaymentMethods)
+    );
     const isUploadingAvatar = uploadProfilepicMutation.isPending;
     const isDeletingAvatar = deleteProfilePicMutation.isPending;
     const isAvatarBusy = isUploadingAvatar || isDeletingAvatar;
@@ -76,6 +145,33 @@ export default function SettingsUI({ user, profile }: SettingsUIProps) {
             formData.reset(userprofile);
         }
     }, [user, profile, formData]);
+
+    useEffect(() => {
+        const handleHashChange = () => {
+            setCurrentDisplay(
+                getInitialSection(window.location.hash, role, canViewPaymentMethods)
+            );
+        };
+
+        window.addEventListener('hashchange', handleHashChange);
+        return () => window.removeEventListener('hashchange', handleHashChange);
+    }, [role, canViewPaymentMethods]);
+
+    useEffect(() => {
+        // Re-apply the hash when permissions arrive or change. Without this,
+        // a Staff deep link to #paymentmethods would fall back to General while
+        // auth data is still loading.
+        setCurrentDisplay((current) => {
+            const sectionFromHash = getInitialSection(
+                window.location.hash,
+                role,
+                canViewPaymentMethods
+            );
+            if (sectionFromHash !== 'general') return sectionFromHash;
+            if (current === 'paymentmethods' && !canViewPaymentMethods) return 'general';
+            return current;
+        });
+    }, [role, canViewPaymentMethods]);
 
     useEffect(() => {
         return () => {
@@ -165,29 +261,6 @@ export default function SettingsUI({ user, profile }: SettingsUIProps) {
         softDeleteAccountMutation.mutate();
     }
 
-    const passwordFormData = useForm<PasswordFormValues>({
-        defaultValues: {
-            currentPassword: "",
-            newPassword: "",
-            confirmPassword: "",
-        }
-    })
-
-    const handlePasswordChange = (values: PasswordFormValues) => {
-        if (values.newPassword !== values.confirmPassword) {
-            toast.error("Passwords do not match");
-            return;
-        }
-        const { confirmPassword: _confirmPassword, ...payload } = values;
-        changePasswordMutation.mutate(payload, {
-            onSuccess: () => passwordFormData.reset(),
-        });
-    }
-
-    const togglePassword = (field: PasswordField) => {
-        setVisiblePasswords((current) => ({ ...current, [field]: !current[field] }));
-    }
-
     const remoteAvatarUrl = profile?.avatarUrl
         ? profile.avatarPublicId
             ? `${profile.avatarUrl}${profile.avatarUrl.includes("?") ? "&" : "?"}v=${encodeURIComponent(profile.updatedAt)}`
@@ -196,68 +269,18 @@ export default function SettingsUI({ user, profile }: SettingsUIProps) {
 
     const avatarToDisplay = localAvatarPreview || remoteAvatarUrl;
 
+    const visibleSections = SETTINGS_SECTIONS.filter((section) => {
+        if (!section.roles.includes(role)) return false;
+        if (!section.permission) return true;
+        // Staff and Admin visibility follows the role's permission; clients do
+        // not have company role permissions, so they keep their client view.
+        return role === 'CLIENT' || hasPermission(section.permission);
+    });
 
-    return (
-        <section className={styles.uiContainer}>
-            <aside>
-                <ul>
-                    <li>
-                        <FaCog size={16} />
-                        <span>General Settings</span>
-                    </li>
-                    <li>
-                        <FaUser size={16} />
-                        <a href="#profilesettings" onClick={() => (setCurrentDisplay('profilesettings'))}>
-                            <span>Profile Settings</span>
-                        </a>
-
-                    </li>
-                    <li>
-                        <FaLock size={16} />
-                        <a href="#security&password" onClick={() => (setCurrentDisplay('security&password'))}>
-                            <span>Security & Password</span>
-                        </a>
-                    </li>
-                    <li>
-                        <FaLandmark size={16} />
-
-                        <a href="#addresses"><span>
-                            Addresses</span></a>
-                    </li>
-                    <li>
-                        <FaCreditCard size={16} />
-                        <span>Payment Method</span>
-                    </li>
-                    <span className={styles.destructiveactionbtns}>
-
-                        <Button type="button" text="Log Out" className={styles.logoutbtn} onClick={() => (handleLogOut())} />
-
-                        {!confirmDestructive ? (<Button text="Delete Account" className={styles.deleteacctbtn} onClick={() => setConfirmDestructive(true)} />
-
-                        ) : (
-
-
-                            <span>
-                                <span className={styles.overlay}></span>
-                                <span className={styles.destructiveaction} role="alertdialog" aria-label="Confirm account deletion">
-
-                                    <b>This is a destructive action. Are you sure you want to delete account ? </b>
-                                    <span className={styles.confirmationbtns}>
-                                        <Button type='button' text='Cancel' className={styles.cancelbtn} onClick={() => setConfirmDestructive(false)} />
-                                        <Button type="button" text={softDeleteAccountMutation.isPending ? "Deleting..." : "Confirm"} className={styles.deleteacctbtn} onClick={() => (handleAccountSoftDelete())} disabled={softDeleteAccountMutation.isPending} />
-
-                                    </span>
-
-                                </span>
-                            </span>
-                        )}
-
-                    </span>
-
-                </ul>
-            </aside>
-            <section className={styles.pagedisplay}>
-                {currentDisplay === 'profilesettings' ? (
+    const renderSection = () => {
+        switch (currentDisplay) {
+            case 'profilesettings':
+                return (
                     <section className={styles.profilesettings} id="profilesettings">
                         <span className={styles.profilepic}>
                             <span className={styles.profileavatar}>
@@ -363,55 +386,72 @@ export default function SettingsUI({ user, profile }: SettingsUIProps) {
                             }
                         </form>
                     </section>
-                ) : currentDisplay === 'security&password' ? (
-                    <section className={styles.securitynpassword} id="security&password">
-                        <form onSubmit={passwordFormData.handleSubmit(handlePasswordChange)} aria-busy={changePasswordMutation.isPending}>
-                            <h3>Change Password</h3>
-                            <p><b>Choose a New Password </b></p>
-                            <span>Enter and confirm new password</span>
-
-                            <div className={styles.securityformgroup}>
-                                {(['currentPassword', 'newPassword', 'confirmPassword'] as const).map((field) => {
-                                    const labels: Record<PasswordField, string> = {
-                                        currentPassword: 'Current Password',
-                                        newPassword: 'New Password',
-                                        confirmPassword: 'Confirm new Password',
-                                    };
-
-                                    return (
-                                        <span className={styles.formitem} key={field}>
-                                            <label htmlFor={`profile-${field}`}>{labels[field]}</label>
-                                            <span className={styles.passwordWrapper}>
-                                                <input
-                                                    id={`profile-${field}`}
-                                                    type={visiblePasswords[field] ? "text" : "password"}
-                                                    autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
-                                                    {...passwordFormData.register(field)}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className={styles.showPasswordButton}
-                                                    onClick={() => togglePassword(field)}
-                                                    aria-label={visiblePasswords[field] ? `Hide ${labels[field]}` : `Show ${labels[field]}`}
-                                                    aria-pressed={visiblePasswords[field]}
-                                                >
-                                                    {visiblePasswords[field] ? <AiOutlineEyeInvisible size={20} /> : <AiOutlineEye size={20} />}
-                                                </button>
-                                            </span>
-                                        </span>
-                                    );
-                                })}
-                                <span className={styles.passwordbtncontainer}>
-                                    <Button type='submit' text={changePasswordMutation.isPending ? 'Updating...' : 'Continue'} className={styles.passwordchangebtn} disabled={changePasswordMutation.isPending} />
-                                </span>
-
-                            </div>
-
-                        </form>
-                    </section>
+                );
+            case 'security':
+                return <SecuritySettings user={user} />;
+            case 'addresses':
+                return profile ? (
+                    <AddressSettings profile={profile} />
                 ) : (
-                    <span> General Settings</span>
-                )}
+                    <p className={styles.loadingText}>Profile information is not available.</p>
+                );
+            case 'paymentmethods':
+                return <PaymentSettings role={role} />;
+            case 'general':
+            default:
+                return <GeneralSettings user={user} role={role} />;
+        }
+    };
+
+    return (
+        <section className={styles.uiContainer}>
+            <aside>
+                <ul>
+                    {visibleSections.map(({ id, label, Icon }) => (
+                        <li key={id}>
+                            <button
+                                type="button"
+                                className={`${styles.navButton} ${
+                                    currentDisplay === id ? styles.navButtonActive : ""
+                                }`}
+                                onClick={() => setCurrentDisplay(id)}
+                                aria-current={currentDisplay === id ? "page" : undefined}
+                            >
+                                <Icon size={16} />
+                                <span>{label}</span>
+                            </button>
+                        </li>
+                    ))}
+                    <span className={styles.destructiveactionbtns}>
+
+                        <Button type="button" text="Log Out" className={styles.logoutbtn} onClick={() => (handleLogOut())} />
+
+                        {!confirmDestructive ? (<Button text="Delete Account" className={styles.deleteacctbtn} onClick={() => setConfirmDestructive(true)} />
+
+                        ) : (
+
+
+                            <span>
+                                <span className={styles.overlay}></span>
+                                <span className={styles.destructiveaction} role="alertdialog" aria-label="Confirm account deletion">
+
+                                    <b>This is a destructive action. Are you sure you want to delete account ? </b>
+                                    <span className={styles.confirmationbtns}>
+                                        <Button type='button' text='Cancel' className={styles.cancelbtn} onClick={() => setConfirmDestructive(false)} />
+                                        <Button type="button" text={softDeleteAccountMutation.isPending ? "Deleting..." : "Confirm"} className={styles.deleteacctbtn} onClick={() => (handleAccountSoftDelete())} disabled={softDeleteAccountMutation.isPending} />
+
+                                    </span>
+
+                                </span>
+                            </span>
+                        )}
+
+                    </span>
+
+                </ul>
+            </aside>
+            <section className={styles.pagedisplay}>
+                {renderSection()}
             </section>
         </section>
     )

@@ -68,7 +68,7 @@ export default function StaffDashboard() {
             {activeMenu === "promotions" && <CompanyUserPromotionsUI />}
             {
                 activeMenu === "settings" &&
-                (<div id="settings" style={{ margin: "1em", minHeight: "100vh", display: "flex", borderRadius: "8px", height: "fit-content" }}>
+                (<div id="settings" style={{ margin: "1em", minHeight: "100vh", display: "flex", borderRadius: "8px", overflow: "hidden", height: "fit-content" }}>
                     <section className={styles.pageContainer}>
                         <h3>Account Settings</h3>
                         <SettingsUI user={authUser} profile={authProfile} />

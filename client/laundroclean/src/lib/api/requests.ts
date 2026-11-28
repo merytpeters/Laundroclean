@@ -7,6 +7,7 @@ export interface ApiResponse<T> {
     message?: string;
     warning?: string | undefined;
     meta?: Meta | null;
+    retryAfter?: number;
 }
 
 interface CustomRequestInit extends RequestInit {
@@ -21,29 +22,39 @@ export const buildApiUrl = (endpoint: string) => {
     return `${BASE_URL}/${cleanEndpoint}`;
 };
 
+let refreshPromise: Promise<boolean> | null = null;
+
 const refreshAccessToken = async (): Promise<boolean> => {
-    try {
-        const response = await fetch(`${BASE_URL}/auth/refresh`, {
-            method: 'POST',
-            credentials: 'include',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        });
+    if (refreshPromise) return refreshPromise;
 
-        const json = await response.json() as ApiResponse<{ accessToken: string }>;
+    refreshPromise = (async () => {
+        try {
+            const response = await fetch(`${BASE_URL}/auth/refresh`, {
+                method: 'POST',
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            });
 
-        if (!response.ok || !json.success || !json.data?.accessToken) {
+            const json = await response.json() as ApiResponse<{ accessToken: string }>;
+
+            if (!response.ok || !json.success || !json.data?.accessToken) {
+                clearAccessToken();
+                return false;
+            }
+
+            setAccessToken(json.data.accessToken);
+            return true;
+        } catch (_err) {
             clearAccessToken();
             return false;
         }
+    })().finally(() => {
+        refreshPromise = null;
+    });
 
-        setAccessToken(json.data.accessToken);
-        return true;
-    } catch (_err) {
-        clearAccessToken();
-        return false;
-    }
+    return refreshPromise;
 };
 
 export async function apiRequest<T>(
@@ -117,6 +128,26 @@ export async function apiRequest<T>(
             }
 
             const rateLimitBody = json as unknown as { error?: string; retryAfter?: number | string };
+            const retryAfter = Number(rateLimitBody.retryAfter);
+
+            if (response.status === 429) {
+                const retryMessage = Number.isFinite(retryAfter) && retryAfter > 0
+                    ? `Rate limit exceeded. Please try again in ${retryAfter} seconds.`
+                    : "Rate limit exceeded. Please try again shortly.";
+
+                if (process.env.NODE_ENV === "development") {
+                    console.warn(`[apiRequest] 429 ${fetchOptions?.method ?? "GET"} ${cleanEndpoint} retryAfter=${rateLimitBody.retryAfter ?? "unknown"}`);
+                }
+
+                const rateLimitError = new Error(retryMessage) as Error & { cause?: unknown };
+                rateLimitError.cause = {
+                    status: 429,
+                    error: rateLimitBody.error ?? "Too many requests",
+                    retryAfter: Number.isFinite(retryAfter) ? retryAfter : undefined,
+                };
+                throw rateLimitError;
+            }
+
             const error = new Error(json.message || rateLimitBody.error || "Request failed") as Error & { cause?: unknown };
             if (rateLimitBody.retryAfter !== undefined) {
                 error.cause = {
@@ -137,10 +168,17 @@ export async function apiRequest<T>(
 
         return json
     } catch(err) {
+        const cause = err instanceof Error
+            ? err.cause as { retryAfter?: number | string } | undefined
+            : undefined;
+
         return {
             success: false,
             data: null,
             message: err instanceof Error ? err.message : "Unknown error",
+            ...(cause?.retryAfter !== undefined
+                ? { retryAfter: Number(cause.retryAfter) }
+                : {}),
         };
     }
 }

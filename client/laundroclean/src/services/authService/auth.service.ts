@@ -38,7 +38,14 @@ export async function loginUserService(payload: LoginPayload): Promise<{ user: A
     const res = await authApi.loginUser(payload);
 
     if (!res.success) {
-        throw new Error(res.message || 'Login failed');
+        const error = new Error(res.message || 'Login failed') as Error & { cause?: unknown };
+        if (res.retryAfter !== undefined) {
+            error.cause = {
+                error: 'Too many requests',
+                retryAfter: res.retryAfter,
+            };
+        }
+        throw error;
     }
 
     if (!res.data) return null;

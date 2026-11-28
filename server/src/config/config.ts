@@ -65,6 +65,15 @@ const optionalEnv = (variable: string, defaultValue?: string): string | undefine
   return process.env[variable] ?? defaultValue;
 };
 
+const parseTrustProxy = (value?: string): boolean | number | string | undefined => {
+  if (!value) return undefined;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+
+  const hops = Number(value);
+  return Number.isFinite(hops) && hops >= 0 ? hops : value;
+};
+
 const config = {
   NODE_ENV: env('NODE_ENV', 'development'),
   PORT: env('PORT'),
@@ -95,6 +104,8 @@ const config = {
   // RL_PAYMENT_MAX: Number(env('RL_PAYMENT_MAX')),
   RL_AUTH_WINDOW_MS: Number(env('RL_AUTH_WINDOW_MS')),
   RL_AUTH_MAX: Number(env('RL_AUTH_MAX')),
+  RATE_LIMIT_DEBUG: optionalEnv('RATE_LIMIT_DEBUG') === 'true',
+  TRUST_PROXY: parseTrustProxy(optionalEnv('TRUST_PROXY')),
   ALLOWED_ORIGINS: env('ALLOWED_ORIGINS')
     ? env('ALLOWED_ORIGINS').split(',').map((url: string) => url.trim())
     : ['http://localhost:3000'],

@@ -152,13 +152,13 @@ export default function BookingForm({
     const email = formData.watch("email");
     const debouncedEmail = useDebounce(email, 500);
 
-    const queryParams = {
-        search: debouncedEmail.trim(),
-    };
+    const searchTerm = debouncedEmail.trim();
+    const queryParams = searchTerm ? { search: searchTerm } : undefined;
 
     const { data: usersData } = useGetUsers(
         {},
-        queryParams
+        queryParams,
+        { enabled: Boolean(searchTerm) }
     );
 
     const searchedUser = usersData?.data?.[0];

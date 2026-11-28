@@ -18,12 +18,18 @@ import { DropOffPointRoutes } from './modules/locations/index.js';
 import { ServiceAreaRoutes } from './modules/locations/index.js';
 import swaggerUi from 'swagger-ui-express';
 import swaggerSpec from './config/swagger.js';
-import { globalLimiter } from './middlewares/rateLimiter.js';
+import { globalLimiter, rateLimitDiagnostics } from './middlewares/rateLimiter.js';
 import { POSDeviceRoutes } from './modules/financialtransactions/devices/index.js';
 import { CompanyBankAccountRoutes, PaymentRoutes, WebhookRoutes } from './modules/financialtransactions/index.js';
 
 
 const app = express();
+
+// Set TRUST_PROXY when deployed behind a reverse proxy so IP-based buckets use the
+// real client IP instead of the proxy address. Leave unset for direct connections.
+if (config.TRUST_PROXY !== undefined) {
+  app.set('trust proxy', config.TRUST_PROXY);
+}
 
 const templatesPath = config.TEMPLATES_PATH;
 const corsOptions = {
@@ -49,6 +55,7 @@ app.use(
 app.options(/.*/, cors(corsOptions));
 
 app.use(globalLimiter);
+app.use(rateLimitDiagnostics);
 
 {/* EmailRoutes and static css for test purpose */}
 app.use(express.static(path.join(templatesPath, 'styles')));
