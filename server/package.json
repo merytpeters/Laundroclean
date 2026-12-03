@@ -7,7 +7,7 @@
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "dev": "tsx --env-file=.env --watch src/index.ts",
     "start:dev": "npx prisma generate && tsx --env-file=.env --watch src/index.ts",
-    "build": "tsc",
+    "build": "npx prisma generate --schema=prisma/schema.prisma && tsc",
     "start": "npx prisma generate && npx prisma migrate deploy && node scripts/seed-production-admin.mjs && node dist/index.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
