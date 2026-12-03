@@ -44,8 +44,10 @@ describe('Admin dashboard overview routes', () => {
         await prisma.profile.deleteMany();
         await prisma.user.deleteMany();
 
-        const adminRole = await prisma.companyRoleTitle.findUniqueOrThrow({
+        const adminRole = await prisma.companyRoleTitle.upsert({
             where: { title: 'ADMIN' },
+            update: { level: 10, permissions: ['*'] },
+            create: { title: 'ADMIN', level: 10, permissions: ['*'] },
         });
         const admin = await prisma.user.create({
             data: {

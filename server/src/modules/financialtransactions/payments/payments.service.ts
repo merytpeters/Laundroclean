@@ -71,7 +71,7 @@ export class PaymentService {
               tx
             );
           }
-          if (paymentPayload.channel === 'BANK TRANSFER') {
+          if (paymentPayload.channel === 'BANK_TRANSFER') {
             return await this.handleOtherBankTransfers(
               paymentPayload,
               transaction,

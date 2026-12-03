@@ -12,6 +12,7 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ENUMS
@@ -110,6 +111,16 @@ enum PaymentStatus {
   REJECTED
 }
 
+enum ExpenseCategory {
+  UTILITIES
+  SUPPLIES
+  MAINTENANCE
+  TRANSPORT
+  STAFF
+  RENT
+  OTHER
+}
+
 // MODELS
 
 model CompanyRoleTitle {
@@ -146,6 +157,7 @@ model User {
   assignedBookings Booking[]       @relation("AssignedBookings")
   staffCalendar    StaffCalendar[]
   promoUsages      PromoUsage[]
+  expenses         Expense[]
 
   @@map("users")
 }
@@ -537,10 +549,26 @@ model PaymentProof {
   @@map("payment proofs")
 }
 
+model Expense {
+  id          String          @id @default(uuid())
+  description String
+  amount      Int
+  currency    Currency        @default(NAIRA)
+  category    ExpenseCategory
+  expenseDate DateTime        @map("expense_date")
+  createdById String          @map("created_by_id")
+  createdBy   User            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@index([expenseDate])
+  @@index([category, expenseDate])
+  @@index([createdById])
+  @@map("expenses")
+}
+
 // model Refund
 // model Dispute
-// model Expense
-// enum ExpenseCategory
 
 // FUTURE Features
 // model Wallet - later feature

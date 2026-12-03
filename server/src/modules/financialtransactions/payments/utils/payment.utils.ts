@@ -29,7 +29,7 @@ function generateInternalProviderRef(channel: string) {
     return `CASHTXN_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
   }
 
-  if (channel === 'BANK TRANSFER') {
+  if (channel === 'BANK_TRANSFER') {
     return `BANKTRANSFERTXN_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
   }
 }

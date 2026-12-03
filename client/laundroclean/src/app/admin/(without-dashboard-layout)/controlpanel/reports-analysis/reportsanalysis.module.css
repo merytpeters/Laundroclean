@@ -88,3 +88,265 @@
         width: 100% !important;
     }
 }
+
+.analysisSection {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5em;
+    background-color: #ffffff;
+    border-radius: 6px;
+    padding: 1.5em;
+}
+
+.analysisHeader {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.analysisHeader h3,
+.analysisHeader h4 {
+    margin: 0 0 0.25em;
+}
+
+.filterRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 0.85rem;
+}
+
+.filterRow select,
+.filterRow input {
+    padding: 0.4em 0.6em;
+    border: 1px solid rgb(200, 219, 234);
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #0f233a;
+}
+
+.muted {
+    color: #536275;
+    font-size: 0.8rem;
+}
+
+.compareNote {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #2a7c33;
+}
+
+.summaryGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1em;
+}
+
+.summaryCard {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    padding: 1em;
+    border: 1px solid #e4e9ef;
+    border-radius: 6px;
+    background-color: #fafbfc;
+}
+
+.summaryLabel {
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #536275;
+}
+
+.summaryValue {
+    font-size: 1.35rem;
+    color: #0f233a;
+}
+
+.breakdownGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25em;
+}
+
+.breakdownCard {
+    padding: 1em;
+    border: 1px solid #e4e9ef;
+    border-radius: 6px;
+    background-color: #ffffff;
+}
+
+.breakdownCard h4 {
+    margin: 0 0 0.75em;
+}
+
+.breakdownList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.breakdownRow {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    padding-bottom: 0.4em;
+    border-bottom: 1px dashed #e4e9ef;
+    font-size: 0.88rem;
+}
+
+.breakdownRow:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.breakdownEmpty {
+    margin: 0;
+    padding: 1em 0;
+    color: #536275;
+    font-size: 0.85rem;
+}
+
+.expensesSection {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25em;
+    padding-top: 1.5em;
+    border-top: 1px solid #e4e9ef;
+}
+
+.expenseForm {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    padding: 1em;
+    border: 1px solid #e4e9ef;
+    border-radius: 6px;
+    background-color: #fafbfc;
+}
+
+.formGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1em;
+}
+
+.formGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+    font-size: 0.85rem;
+}
+
+.formGroup input,
+.formGroup select {
+    padding: 0.5em 0.6em;
+    border: 1px solid rgb(200, 219, 234);
+    border-radius: 4px;
+    background-color: #ffffff;
+    color: #0f233a;
+}
+
+.formError {
+    margin: 0;
+    color: #b3261e;
+    font-size: 0.85rem;
+}
+
+.expenseFormActions {
+    display: flex;
+    gap: 0.75em;
+}
+
+.primaryAction,
+.secondaryAction,
+.smallBtn,
+.smallBtnDanger {
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0.5em 0.9em;
+    font-size: 0.85rem;
+}
+
+.primaryAction {
+    background-color: #0f233a;
+    color: #ffffff;
+}
+
+.primaryAction:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.secondaryAction {
+    background-color: #ffffff;
+    color: #0f233a;
+    border-color: rgb(200, 219, 234);
+}
+
+.smallBtn {
+    padding: 0.35em 0.7em;
+    background-color: #eef4f9;
+    color: #0f233a;
+}
+
+.smallBtnDanger {
+    padding: 0.35em 0.7em;
+    background-color: #fdecea;
+    color: #b3261e;
+}
+
+.smallBtn:disabled,
+.smallBtnDanger:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.expenseTableWrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.expenseTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.expenseTable th,
+.expenseTable td {
+    padding: 0.6em 0.75em;
+    border-bottom: 1px solid #e4e9ef;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.expenseTable th {
+    color: #536275;
+    font-weight: 600;
+}
+
+.expenseActions {
+    display: flex;
+    gap: 0.5em;
+}
+
+@media (max-width: 768px) {
+    .analysisSection {
+        padding: 1em;
+    }
+
+    .analysisHeader {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
