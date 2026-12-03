@@ -69,14 +69,14 @@ const createPaymentSchema = z.object({
       path: ['card'],
     });
   }
-  if (data.provider === 'INTERNAL' && data.channel === 'BANK TRANSFER' && !data.bankDetails) {
+  if (data.provider === 'INTERNAL' && data.channel === 'BANK_TRANSFER' && !data.bankDetails) {
     ctx.addIssue({
       code: ZodIssueCode.custom,
       message: 'Bank details are required for bank transfer payments that are not OPAY',
       path: ['bankDetails'],
     });
   }
-  if (data.provider === 'INTERNAL' && data.channel === 'BANK TRANSFER' && !data.companyBankAccountId) {
+  if (data.provider === 'INTERNAL' && data.channel === 'BANK_TRANSFER' && !data.companyBankAccountId) {
     ctx.addIssue({
       code: ZodIssueCode.custom,
       message: 'Id of Selected bank paid to missing',

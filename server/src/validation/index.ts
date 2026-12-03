@@ -9,3 +9,4 @@ export { default as PaymentValidation } from './financialtransactions/payment.va
 export { default as TransactionValidation } from './financialtransactions/transactions.validation.js';
 export { default as WebhookValidation } from './financialtransactions/webhook.validation.js';
 export { default as CompanyBankAccountValidation } from './financialtransactions/companybankaccount.validation.js';
+export { default as AnalysisValidation } from './analysis/analysis.validation.js';

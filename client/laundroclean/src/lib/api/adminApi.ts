@@ -15,6 +15,13 @@ import { GetUsersParams, UpdateUserStatusPayload } from "src/types/users/user";
 import { UserDto, UserProfileDto } from "src/types/users/user.dto";
 import { PaginationParamQuery } from "src/types/pagination";
 import { AdminOverviewDto } from "src/types/dashboard/dashboard.dto";
+import {
+    AnalysisExpenseDto,
+    AnalysisOverviewDto,
+    AnalysisQueryParams,
+    CreateExpensePayload,
+    UpdateExpensePayload,
+} from "src/types/analysis/analysis.dto";
 
 export const adminApi = {
     registerUser: (payload: RegisterPayload) =>
@@ -118,6 +125,33 @@ export const adminApi = {
 
     getDashboardOverview: () =>
         apiRequest<AdminOverviewDto>('/admin/dashboard/overview'),
+
+    getAnalysisOverview: (params: AnalysisQueryParams) =>
+        apiRequest<AnalysisOverviewDto>('/admin/analysis/overview', {
+            params,
+        }),
+
+    listAnalysisExpenses: (params: AnalysisQueryParams) =>
+        apiRequest<AnalysisExpenseDto[]>('/admin/analysis/expenses', {
+            params,
+        }),
+
+    createAnalysisExpense: (payload: CreateExpensePayload) =>
+        apiRequest<AnalysisExpenseDto>('/admin/analysis/expenses', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+        }),
+
+    updateAnalysisExpense: (id: string, payload: UpdateExpensePayload) =>
+        apiRequest<AnalysisExpenseDto>(`/admin/analysis/expenses/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+        }),
+
+    deleteAnalysisExpense: (id: string) =>
+        apiRequest<string>(`/admin/analysis/expenses/${id}`, {
+            method: 'DELETE',
+        }),
 
     searchBookings: (params?: CompanyListBookingsQueryParam) =>
         apiRequest<ListBookingsDto>('/admin/bookings', {
