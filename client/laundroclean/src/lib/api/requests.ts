@@ -40,14 +40,22 @@ const refreshAccessToken = async (): Promise<boolean> => {
             const json = await response.json() as ApiResponse<{ accessToken: string }>;
 
             if (!response.ok || !json.success || !json.data?.accessToken) {
-                clearAccessToken();
+                // Only clear the local token when the server confirms the session
+                // is no longer valid. Don't clear on missing refresh-cookie 401s
+                // because a just-issued access token may still be usable.
+                if (response.status === 401 && json.message !== 'Refresh token is required') {
+                    clearAccessToken();
+                }
+                if (response.status === 403) {
+                    clearAccessToken();
+                }
                 return false;
             }
 
             setAccessToken(json.data.accessToken);
             return true;
-        } catch (_err) {
-            clearAccessToken();
+        } catch {
+            // Network/transient failure: keep any existing access token.
             return false;
         }
     })().finally(() => {
