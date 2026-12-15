@@ -26,6 +26,13 @@ const refreshTokenCookieClearingOptions = {
     path: '/',
 };
 
+const accessTokenCookieClearingOptions = {
+    httpOnly: false,
+    sameSite: 'lax' as const,
+    secure: config.NODE_ENV === 'production',
+    path: '/',
+};
+
 const accessTokenCookieOptions = {
     httpOnly: false,
     sameSite: 'lax' as const,
@@ -91,6 +98,7 @@ const login = asyncHandler(async (req, res) => {
     });
 
     res.cookie('refreshToken', refreshToken, refreshTokenCookieOptions);
+    res.cookie('accessToken', accessToken, accessTokenCookieOptions);
 
     res.status(200).json({
         success: true,
@@ -215,6 +223,7 @@ const logout = asyncHandler(async (req, res) => {
 
     const result = await authService.logoutUser(userId);
     res.clearCookie('refreshToken', refreshTokenCookieClearingOptions);
+    res.clearCookie('accessToken', accessTokenCookieClearingOptions);
 
     res.status(200).json({
         success: true,

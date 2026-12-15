@@ -64,13 +64,22 @@ const optionalEnv = (variable: string, defaultValue?: string): string | undefine
   return process.env[variable] ?? defaultValue;
 };
 
-const parseTrustProxy = (value?: string): boolean | number | string | undefined => {
-  if (!value) return undefined;
-  if (value === 'true') return true;
+const parseTrustProxy = (
+  value: string | undefined,
+  nodeEnv: string
+): boolean | number | string => {
   if (value === 'false') return false;
+  if (value === 'true') return true;
 
-  const hops = Number(value);
-  return Number.isFinite(hops) && hops >= 0 ? hops : value;
+  if (value) {
+    const hops = Number(value);
+    if (Number.isFinite(hops) && hops >= 0) return hops;
+    return value;
+  }
+
+  // Production deployments are commonly behind a reverse proxy/load balancer.
+  // Trust the first proxy hop so Express sees HTTPS and can set secure cookies.
+  return nodeEnv === 'production' ? 1 : false;
 };
 
 const config = {
@@ -104,7 +113,7 @@ const config = {
   RL_AUTH_WINDOW_MS: Number(env('RL_AUTH_WINDOW_MS')),
   RL_AUTH_MAX: Number(env('RL_AUTH_MAX')),
   RATE_LIMIT_DEBUG: optionalEnv('RATE_LIMIT_DEBUG') === 'true',
-  TRUST_PROXY: parseTrustProxy(optionalEnv('TRUST_PROXY')),
+  TRUST_PROXY: parseTrustProxy(optionalEnv('TRUST_PROXY'), process.env.NODE_ENV || 'development'),
   ALLOWED_ORIGINS: env('ALLOWED_ORIGINS')
     ? env('ALLOWED_ORIGINS').split(',').map((url: string) => url.trim())
     : ['http://localhost:3000'],
@@ -119,7 +128,11 @@ const config = {
   GOOGLE_USERINFO_ENDPOINT: 'https://www.googleapis.com/oauth2/v2/userinfo',
   GOOGLE_CLIENT_ID: optionalEnv('GOOGLE_CLIENT_ID'),
   GOOGLE_CLIENT_SECRET: optionalEnv('GOOGLE_CLIENT_SECRET'),
-  GOOGLE_REDIRECT_URI: optionalEnv('GOOGLE_REDIRECT_URI')
+  // Default to the frontend-proxied callback route so cookies are set on the
+  // frontend domain in deployments where Next.js rewrites /api/v1/* to the API.
+  GOOGLE_REDIRECT_URI:
+    optionalEnv('GOOGLE_REDIRECT_URI') ??
+    `${String(env('CLIENT_URL')).replace(/\/+$/, '')}/api/v1/auth/google/callback`,
 };
 
 export default config;
