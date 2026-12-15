@@ -12,6 +12,21 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+
+  async rewrites() {
+    const backendUrl = process.env.SERVER_API_URL;
+
+    if (!backendUrl) {
+      throw new Error("SERVER_API_URL environment variable is not configured");
+    }
+
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendUrl.replace(/\/+$/, "")}/api/v1/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
