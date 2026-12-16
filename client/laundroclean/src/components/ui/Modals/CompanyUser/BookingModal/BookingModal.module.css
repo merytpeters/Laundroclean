@@ -20,7 +20,7 @@
 
 .statcardbox {
     display: grid;
-    grid-template-columns: repeat(auto-fit, 220px);
+    grid-template-columns: repeat(auto-fit, 300px);
     gap: 1.5rem;
     align-items: flex-start;
     justify-content: start;
