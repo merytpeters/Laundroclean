@@ -102,7 +102,7 @@ that clean thoroughly in record time without compromising quality."
           <h2>Visit Us</h2>
           <p>Conveniently located in the heart of Ibadan.</p>
           <figure className={styles.locationflex}>
-            <Location icon="/icons/location.png" header="Location" paragraphs={["123 Main Street", "Downtown District", "City, State 12345"]} button={<Button text="Get Directions" className={styles.directionButton}/>} />
+            <Location icon="/icons/location.png" header="Location" paragraphs={["Suite 1, Gabaz Plaza, Elewure Street,", "Opposite Bollad Event Center, Akala Express", "Ibadan, Oyo State Nigeria"]} button={<Button text="Get Directions" href="https://www.google.com/maps/dir/?api=1&destination=Suite%201%2C%20Gabaz%20Plaza%2C%20Elewure%20Street%2C%20Opposite%20Bollad%20Event%20Center%2C%20Akala%20Express%2C%20Ibadan%2C%20Oyo%20State%2C%20Nigeria" className={styles.directionButton}/>} />
             <Location icon="/icons/time.png" header="Hours" paragraphs={["Monday - Friday 8:00am - 8:00pm", "Saturday - Sunday 1:00pm - 10:00pm"]} orderedlist={["Open Now"]} className={styles.hoursflex}/>
           </figure>
         </section>
