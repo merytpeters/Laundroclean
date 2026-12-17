@@ -119,9 +119,23 @@ const config = {
   GOOGLE_USERINFO_ENDPOINT: 'https://www.googleapis.com/oauth2/v2/userinfo',
   GOOGLE_CLIENT_ID: optionalEnv('GOOGLE_CLIENT_ID'),
   GOOGLE_CLIENT_SECRET: optionalEnv('GOOGLE_CLIENT_SECRET'),
-  GOOGLE_REDIRECT_URI:
-    optionalEnv('GOOGLE_REDIRECT_URI') ??
-    `${String(env('CLIENT_URL')).replace(/\/+$/, '')}/api/v1/auth/google/callback`,
+  // Default to the frontend-proxied callback route so cookies are set on the
+  // frontend domain in deployments where Next.js rewrites /api/v1/* to the API.
+  // If GOOGLE_REDIRECT_URI points at a different origin than CLIENT_URL (e.g.
+  // the API host), prefer the frontend callback so cookies land on the frontend.
+  GOOGLE_REDIRECT_URI: (() => {
+    const clientBase = String(env('CLIENT_URL')).replace(/\/+$/, '');
+    const defaultUri = `${clientBase}/api/v1/auth/google/callback`;
+    const configured = optionalEnv('GOOGLE_REDIRECT_URI');
+    if (!configured) return defaultUri;
+    try {
+      return new URL(configured).origin === new URL(clientBase).origin
+        ? configured
+        : defaultUri;
+    } catch {
+      return defaultUri;
+    }
+  })(),
 };
 
 export default config;
