@@ -543,7 +543,13 @@ describe('Admin analysis and expense routes', () => {
             { currency: 'NAIRA', amountMinor: 0, amount: 0 },
         ]);
         expect(data.financial.totalTransactions).toBe(2);
-        expect(data.financial.refundTrackingAvailable).toBe(false);
+        expect(data.financial.refundTrackingAvailable).toBe(true);
+        expect(data.financial.serviceRevenue).toEqual([
+            { currency: 'NAIRA', amountMinor: 145000, amount: 1450 },
+        ]);
+        expect(data.financial.deliveryFeesCollected).toEqual([
+            { currency: 'NAIRA', amountMinor: 0, amount: 0 },
+        ]);
 
         const methods = new Map(
             data.revenueByMethod.map((entry) => [entry.method, entry])
@@ -828,5 +834,146 @@ describe('Admin analysis and expense routes', () => {
             )
             .set('Authorization', `Bearer ${adminToken}`);
         expect(missing.status).toBe(404);
+    });
+
+    it('protects system-generated delivery expenses from manual edits', async () => {
+        const systemExpense = await prisma.expense.create({
+            data: {
+                description: 'Pickup delivery (ROUND_TRIP)',
+                amount: 50000,
+                currency: Currency.NAIRA,
+                category: ExpenseCategory.DELIVERY,
+                expenseDate: atHour(todayStart, 3),
+                bookingId: cancelledBookingId,
+                createdById: adminId,
+            },
+        });
+
+        const updateRes = await request(app)
+            .patch(`/api/v1/admin/analysis/expenses/${systemExpense.id}`)
+            .set('Authorization', `Bearer ${adminToken}`)
+            .send({ amount: 1 });
+        expect(updateRes.status).toBe(403);
+
+        const deleteRes = await request(app)
+            .delete(`/api/v1/admin/analysis/expenses/${systemExpense.id}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+        expect(deleteRes.status).toBe(403);
+
+        const stillPresent = await prisma.expense.findUnique({
+            where: { id: systemExpense.id },
+        });
+        expect(stillPresent?.amount).toBe(50000);
+    });
+
+    it('separates service revenue from delivery fees and tracks refunds', async () => {
+        const profile = await prisma.profile.findFirstOrThrow();
+        const splitBooking = await prisma.booking.create({
+            data: {
+                customBookingId: 'AN-SPLIT-001',
+                profileId: profile.id,
+                serviceId: washServiceId,
+                unitPrice: '1000',
+                totalAmount: '1000',
+                finalAmount: '1150',
+                deliveryFee: '150',
+                pickupTripType: 'ROUND_TRIP',
+                currency: Currency.NAIRA,
+                pricingType: PricingType.PER_KG,
+                status: BookingStatus.CONFIRMED,
+                deliveryType: DeliveryType.PICK_UP,
+                scheduledDate: atHour(todayStart, 10),
+                isActive: true,
+                createdAt: atHour(todayStart, 5),
+            },
+        });
+        const splitTransaction = await prisma.transaction.create({
+            data: {
+                bookingId: splitBooking.id,
+                userId: profile.userId,
+                paidAmount: 115000,
+                transactionRef: `AN_SPLIT_${Date.now()}`,
+                status: 'SUCCESS',
+                paidAt: atHour(todayStart, 6),
+            },
+        });
+        const splitPayment = await prisma.payment.create({
+            data: {
+                transactionId: splitTransaction.id,
+                provider: 'INTERNAL',
+                status: PaymentStatus.SUCCESS,
+                amount: 115000,
+                currency: Currency.NAIRA,
+                paidAt: atHour(todayStart, 6),
+            },
+        });
+
+        const refundBooking = await prisma.booking.create({
+            data: {
+                customBookingId: 'AN-REFUND-001',
+                profileId: profile.id,
+                serviceId: dryServiceId,
+                unitPrice: '500',
+                totalAmount: '500',
+                finalAmount: '500',
+                currency: Currency.NAIRA,
+                pricingType: PricingType.PER_KG,
+                status: BookingStatus.CANCELLED,
+                deliveryType: DeliveryType.PICK_UP,
+                scheduledDate: atHour(todayStart, 10),
+                isActive: true,
+                createdAt: atHour(todayStart, 5),
+            },
+        });
+        const refundTransaction = await prisma.transaction.create({
+            data: {
+                bookingId: refundBooking.id,
+                userId: profile.userId,
+                paidAmount: 50000,
+                transactionRef: `AN_REFUND_${Date.now()}`,
+                status: 'REFUNDED',
+                paidAt: atHour(todayStart, 7),
+            },
+        });
+        const refundPayment = await prisma.payment.create({
+            data: {
+                transactionId: refundTransaction.id,
+                provider: 'INTERNAL',
+                status: PaymentStatus.REFUNDED,
+                amount: 50000,
+                refundedAmount: 50000,
+                refundedAt: atHour(todayStart, 7),
+                currency: Currency.NAIRA,
+                paidAt: atHour(todayStart, 7),
+            },
+        });
+
+        const data = await getOverview('?period=today');
+        expect(data.financial.grossRevenue[0]?.amount).toBe(3100);
+        expect(data.financial.serviceRevenue[0]?.amount).toBe(2950);
+        expect(data.financial.deliveryFeesCollected[0]?.amount).toBe(150);
+        expect(data.financial.refunds[0]?.amount).toBe(500);
+        expect(data.financial.netRevenue[0]?.amount).toBe(2600);
+
+        const services = new Map(
+            data.revenueByService.map((entry) => [entry.serviceName, entry])
+        );
+        expect(services.get('Wash & Fold')?.amount).toBe(2000);
+
+        const todayPoint = data.revenueOverTime.find(
+            (point) => point.date === dateOnly(todayStart)
+        );
+        expect(todayPoint?.deliveryFeesCollected).toBe(150);
+        expect(todayPoint?.refunds).toBe(500);
+
+        await prisma.payment.deleteMany({
+            where: { id: { in: [splitPayment.id, refundPayment.id] } },
+        });
+        await prisma.transaction.deleteMany({
+            where: { id: { in: [splitTransaction.id, refundTransaction.id] } },
+        });
+        await prisma.booking.deleteMany({
+            where: { id: { in: [splitBooking.id, refundBooking.id] } },
+        });
     });
 });

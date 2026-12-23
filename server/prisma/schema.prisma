@@ -76,6 +76,13 @@ enum DeliveryType {
   PICK_UP  @map("PICK UP")
 }
 
+// Describes what the configured pickup delivery fee covers. The stored amount
+// is charged as-is; this records whether it is for one leg or the full round trip.
+enum DeliveryTripType {
+  SINGLE_TRIP
+  ROUND_TRIP
+}
+
 enum PricingType {
   PER_KG    @map("PER KG")
   PER_ITEM  @map("PER ITEM")
@@ -116,6 +123,7 @@ enum ExpenseCategory {
   SUPPLIES
   MAINTENANCE
   TRANSPORT
+  DELIVERY
   STAFF
   RENT
   OTHER
@@ -262,6 +270,11 @@ model ServiceArea {
   lngMin   Float?
   lngMax   Float?
 
+  pickupDeliveryFee Decimal          @default(0) @map("pickup_delivery_fee")
+  pickupTripType    DeliveryTripType @default(SINGLE_TRIP) @map("pickup_trip_type")
+
+  bookings Booking[]
+
   @@map("service areas")
 }
 
@@ -325,6 +338,12 @@ model Booking {
   transactions         Transaction[]
   dropOffPointId       String?                @map("drop_off_point_id")
   dropOffPoint         DropOffPoint?          @relation(fields: [dropOffPointId], references: [id])
+
+  serviceAreaId  String?           @map("service_area_id")
+  serviceArea    ServiceArea?      @relation(fields: [serviceAreaId], references: [id], onDelete: SetNull)
+  deliveryFee    Decimal           @default(0) @map("delivery_fee")
+  pickupTripType DeliveryTripType? @map("pickup_trip_type")
+  expense        Expense?
 
   @@map("bookings")
 }
@@ -468,6 +487,10 @@ model Payment {
   authorization Json?
   currency      Currency @default(NAIRA)
 
+  refundedAmount      Int       @default(0)
+  refundedAt          DateTime?
+  deliveryFeeReturned Boolean   @default(false)
+
   initiatedAt DateTime  @default(now())
   paidAt      DateTime?
 
@@ -558,6 +581,9 @@ model Expense {
   expenseDate DateTime        @map("expense_date")
   createdById String          @map("created_by_id")
   createdBy   User            @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  bookingId String?  @unique @map("booking_id")
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
   createdAt   DateTime        @default(now()) @map("created_at")
   updatedAt   DateTime        @updatedAt @map("updated_at")
 

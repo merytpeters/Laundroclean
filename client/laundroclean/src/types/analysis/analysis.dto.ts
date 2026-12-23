@@ -21,6 +21,7 @@ export type ExpenseCategoryValue =
     | "SUPPLIES"
     | "MAINTENANCE"
     | "TRANSPORT"
+    | "DELIVERY"
     | "STAFF"
     | "RENT"
     | "OTHER";
@@ -58,6 +59,9 @@ export type AnalysisRevenuePointDto = {
     date: string;
     currency: CurrencyTypeValue;
     grossRevenue: number;
+    serviceRevenue: number;
+    deliveryFeesCollected: number;
+    refunds: number;
     netRevenue: number;
     expenses: number;
     netProfit: number;
@@ -124,6 +128,8 @@ export type AnalysisBookingsDto = {
 
 export type AnalysisFinancialDto = {
     grossRevenue: AnalysisMoneyDto[];
+    serviceRevenue: AnalysisMoneyDto[];
+    deliveryFeesCollected: AnalysisMoneyDto[];
     refunds: AnalysisMoneyDto[];
     netRevenue: AnalysisMoneyDto[];
     expenses: AnalysisMoneyDto[];

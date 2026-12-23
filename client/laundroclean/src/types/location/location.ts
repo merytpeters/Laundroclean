@@ -3,14 +3,11 @@ export type DropOffPointPayload = {
     address: string;
 }
 
-export type UpdateDropOffPointPayload = {
-    name?: string;
-    address?: string;
-}
+export type UpdateDropOffPointPayload = Partial<DropOffPointPayload>;
 
 export interface GetLocationParams {
     search?: string;
-    isActive?: boolean
+    isActive?: boolean;
 }
 
 export interface GetLocationListParams extends GetLocationParams {
@@ -19,11 +16,11 @@ export interface GetLocationListParams extends GetLocationParams {
 }
 
 export type DropOffPointResponse = {
+    id: string;
     name: string;
     address: string;
-    id: string;
-    lat?: number;
-    lng?: number;
+    lat?: number | null;
+    lng?: number | null;
     isActive: boolean;
 }
 
@@ -35,16 +32,36 @@ export type ServiceAreaPayload = {
     latMax?: number;
     lngMin?: number;
     lngMax?: number;
+    pickupDeliveryFee?: number;
+    pickupTripType?: DeliveryTripType;
 }
+
+export type DeliveryTripType = "SINGLE_TRIP" | "ROUND_TRIP";
+
+export type UpdateServiceAreaPayload = Partial<ServiceAreaPayload>;
 
 export type ServiceAreaResponse = {
     id: string;
     name: string;
     isActive: boolean;
-    latMin?: number;
-    latMax?: number;
-    lngMin?: number;
-    lngMax?: number;
+    latMin?: number | null;
+    latMax?: number | null;
+    lngMin?: number | null;
+    lngMax?: number | null;
+    pickupDeliveryFee?: number | string;
+    pickupTripType?: DeliveryTripType;
+}
+
+export type ResolveServiceAreaPayload = {
+    address: string;
+    deliveryType?: "PICK_UP" | "DROP_OFF";
+}
+
+export type ResolveServiceAreaResponse = {
+    isCovered: boolean;
+    serviceArea: ServiceAreaResponse | null;
+    deliveryFee: number;
+    pickupTripType: DeliveryTripType | null;
 }
 
 export type ServiceAreasResponse = ServiceAreaResponse[];

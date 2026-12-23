@@ -50,6 +50,9 @@ export type BookingDto = {
     totalAmount?: number;
     promoCodeId?: string;
     discountAmount?: number;
+    deliveryFee?: number;
+    serviceAreaId?: string;
+    pickupTripType?: "SINGLE_TRIP" | "ROUND_TRIP";
     finalAmount?: number;
     itemCount?: number;
     weight?: string;

@@ -200,3 +200,44 @@
     grid-template-columns: 1fr;
   }
 }
+
+.coverageNote,
+.coverageWarning {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.coverageNote {
+  background: #eef8f1;
+  color: #1b6b3a;
+}
+
+.coverageWarning {
+  background: #fff4e5;
+  color: #9a5b00;
+}
+
+.feeBreakdown {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.breakdownRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.2rem 0;
+  font-size: 0.92rem;
+}
+
+.breakdownTotal {
+  margin-top: 0.4rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #d1d5db;
+  font-weight: 700;
+}

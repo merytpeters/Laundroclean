@@ -98,6 +98,9 @@ export type CreatePaymentSchema = z.infer<typeof createPaymentSchema>
 const updatePaymentSchema = z.object({
   status: z.enum(PaymentStatus).optional(),
   providerRef: z.string().optional(),
+  refundedAmount: z.number().int().nonnegative().optional(),
+  refundedAt: z.coerce.date().optional(),
+  deliveryFeeReturned: z.boolean().optional(),
 });
 
 export type UpdatePaymentSchema = z.infer<typeof updatePaymentSchema>

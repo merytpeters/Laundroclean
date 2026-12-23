@@ -1107,54 +1107,50 @@ function ServicesList({ user, isActive = true }: AllServicesProps) {
 }
 
 export default function AllServices(props: AllServicesProps) {
-    const [activeLocationView, setActiveLocationView] = useState<LocationViewType | null>(null);
-
-    const [activeMapView, setActiveMapView] = useState<MapView | null>(null);
-    // const totalPages = 1;
+    const [activeLocationView, setActiveLocationView] = useState<LocationViewType>("serviceAreas");
+    const [activeMapView, setActiveMapView] = useState<MapView>("serviceAreas");
     const searchParams = useSearchParams();
     const openDropoff = searchParams.get('dropOff') === 'true';
-    const [showDropOff, setShowDropOff] = useState(false);
-
-    const handleRequireDropOff = () => {
-        setActiveMapView("dropoffPoints");
-        setActiveLocationView("dropoffPoints");
-        setShowDropOff(true);
-    }
 
     useEffect(() => {
         if (openDropoff) {
-            handleRequireDropOff();
+            setActiveLocationView("dropoffPoints");
+            setActiveMapView("dropoffPoints");
         }
-    }, [openDropoff])
+    }, [openDropoff]);
+
+    const handleViewChange = (view: LocationViewType) => {
+        setActiveLocationView(view);
+        setActiveMapView(view);
+    };
+
+    const canManageLocations = props.companyuser?.type === "COMPANYUSER";
 
     return (
         <div className={styles.allservicescontainer}>
             <section className={styles.locationManager}>
                 <div className={styles.locationSection}>
-                    <h3>Location Management</h3>
+                    <h3>{canManageLocations ? "Location Management" : "Service Coverage & Drop-Off Locations"}</h3>
+                    <p className={styles.locationIntro}>
+                        {canManageLocations
+                            ? "Manage active service areas and drop-off points used by booking eligibility."
+                            : "View active service areas and drop-off points available for your bookings."}
+                    </p>
                     <div className={styles.viewToggle}>
                         <button
-                            className={`${styles.toggleButton} ${activeLocationView === "serviceAreas"
-                                ? styles.active
-                                : ""
-                                }`}
-                            onClick={() => setActiveLocationView("serviceAreas")}
+                            className={`${styles.toggleButton} ${activeLocationView === "serviceAreas" ? styles.active : ""}`}
+                            onClick={() => handleViewChange("serviceAreas")}
                         >
                             Service Areas
                         </button>
-
                         <button
-                            className={`${styles.toggleButton} ${activeLocationView === "dropoffPoints"
-                                ? styles.active
-                                : ""
-                                }`}
-                            onClick={() => setActiveLocationView("dropoffPoints")}
+                            className={`${styles.toggleButton} ${activeLocationView === "dropoffPoints" ? styles.active : ""}`}
+                            onClick={() => handleViewChange("dropoffPoints")}
                         >
                             Drop-Off Locations
                         </button>
                     </div>
 
-                    {/* MAP AREA (NO REMOUNT GLITCH FIX) */}
                     <div className={styles.locationContent}>
                         {activeMapView ? (
                             <>
@@ -1164,7 +1160,6 @@ export default function AllServices(props: AllServicesProps) {
                                         onClose={() => setActiveMapView(null)}
                                     />
                                 )}
-
                                 {activeLocationView === "dropoffPoints" && (
                                     <DropOffLocation
                                         usertype={props.companyuser || props.clientuser}
@@ -1181,10 +1176,9 @@ export default function AllServices(props: AllServicesProps) {
                             </button>
                         )}
                     </div>
-
                 </div>
-
             </section>
+
             <section id="all-services" className={styles.serviceslistsection}>
                 {props.companyuser && (
                     <span className={styles.allServicesHeader}>

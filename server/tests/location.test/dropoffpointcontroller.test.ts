@@ -1,5 +1,6 @@
 import DropOffPointController from '../../src/modules/locations/dropoffPoint/dropoffpoint.controller';
 import prisma from '../../src/config/prisma';
+import DropOffPointUtils from '../../src/modules/locations/dropoffPoint/dropoffpoint.utils';
 import { jest, describe, it, expect, beforeAll, afterAll } from '@jest/globals';
 import type { Request, Response } from 'express';
 import { UserType } from '@prisma/client';
@@ -38,9 +39,12 @@ describe('DropOffPoint Controller', () => {
         });
 
         next = jest.fn();
+        jest.spyOn(DropOffPointUtils, 'getLatLonFromAddress').mockResolvedValue({ lat: 6.5, lon: 3.3 } as any);
+        jest.spyOn(DropOffPointUtils, 'getAreaBound').mockResolvedValue({ minLat: 1, maxLat: 2, minLon: 3, maxLon: 4 } as any);
     });
 
     afterAll(async () => {
+        jest.restoreAllMocks();
         await prisma.$disconnect();
     });
 
