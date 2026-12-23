@@ -18,7 +18,8 @@
     "db:seed:admin": "node --loader ts-node/esm prisma/seed.admin.ts",
     "db:seed:staff": "node --loader ts-node/esm prisma/seed.staff.ts",
     "db:seed:client": "node --loader ts-node/esm prisma/seed.client.ts",
-    "db:seed:local": "npm run db:seed:admin && npm run db:seed:staff && npm run db:seed:client"
+    "db:seed:local": "npm run db:seed:admin && npm run db:seed:staff && npm run db:seed:client",
+    "db:seed:analysis:local": "tsx --env-file=.env prisma/seed.analysis.local.ts"
   },
   "keywords": [],
   "author": "Merit Edafe",

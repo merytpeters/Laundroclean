@@ -15,10 +15,21 @@ const OPAY_PRIVATE_KEY = config.OPAY_PRIVATE_KEY;
 
 export type OpayWebhookDto = {
     reference: string;
-    status: 'INITIAL' | 'PENDING' | 'SUCCESS' | 'FAIL' | 'CLOSE';
+    status:
+        | 'INITIAL'
+        | 'PENDING'
+        | 'SUCCESS'
+        | 'FAIL'
+        | 'CLOSE'
+        | 'REFUNDED'
+        | 'PARTIALLY_REFUNDED'
+        | 'REVERSED';
     payMethod?: string;
     paidAt?: string;
     signature?: string;
+    refundAmount?: number;
+    refundedAt?: string;
+    deliveryFeeReturned?: boolean;
 };
 
 export class OpayService {
@@ -29,6 +40,9 @@ export class OpayService {
             paidAt,
             payMethod,
             signature,
+            refundAmount,
+            refundedAt,
+            deliveryFeeReturned,
             ...authorization
         } = body;
 
@@ -45,6 +59,9 @@ export class OpayService {
                 paidAt: paidAt ? new Date(paidAt) : undefined,
                 channel: payMethod,
                 authorization,
+                refundedAmount: refundAmount,
+                refundedAt: refundedAt ? new Date(refundedAt) : undefined,
+                deliveryFeeReturned,
             },
         };
     }

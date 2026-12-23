@@ -65,6 +65,7 @@ describe('DropoffPoint Routes', () => {
     });
 
     it('admin can create and update dropoff; client can list and get', async () => {
+        jest.spyOn(DropOffPointUtils, 'getLatLonFromAddress').mockResolvedValue({ lat: 6.5, lon: 3.3 } as any);
         // create
         const createRes = await request(app)
             .post('/api/v1/dropoffpoint')
@@ -112,8 +113,8 @@ describe('DropoffPoint Routes', () => {
 
         expect(updateRes.status).toBe(200);
 
-        // update address -> attempt to mock geocoder returning null to cover edge case
-        jest.spyOn(DropOffPointUtils, 'getLatLonFromAddress').mockResolvedValueOnce(null as any);
+        // update address -> mock geocoder returning null to cover edge case
+        (DropOffPointUtils.getLatLonFromAddress as any).mockResolvedValueOnce(null as any);
         const updateAddrRes = await request(app)
             .patch(`/api/v1/dropoffpoint/${created.id}`)
             .set('Authorization', `Bearer ${adminToken}`)

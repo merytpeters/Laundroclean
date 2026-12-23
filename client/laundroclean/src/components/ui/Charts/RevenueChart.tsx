@@ -19,6 +19,9 @@ import { mapCurrencySymbol } from "src/types/laundrocleanServices/laundroservice
 interface FinancialData {
     date: string;
     grossRevenue: number;
+    serviceRevenue: number;
+    deliveryFeesCollected: number;
+    refunds: number;
     expenses: number;
     netRevenue: number;
     netIncome: number;
@@ -60,6 +63,9 @@ export default function RevenueChart({ data }: RevenueChartProps) {
     const computedChartData: FinancialData[] = data.map((item) => ({
         date: item.date,
         grossRevenue: item.grossRevenue,
+        serviceRevenue: item.serviceRevenue,
+        deliveryFeesCollected: item.deliveryFeesCollected,
+        refunds: item.refunds,
         netRevenue: item.netRevenue,
         expenses: item.expenses,
         netIncome: item.netProfit,
@@ -152,6 +158,24 @@ export default function RevenueChart({ data }: RevenueChartProps) {
                                 dataKey="grossRevenue"
                                 name="Gross Revenue"
                                 stroke="#8884d4d8"
+                            />
+                            <Line
+                                type="monotone"
+                                dataKey="serviceRevenue"
+                                name="Service Revenue"
+                                stroke="#36a2eb"
+                            />
+                            <Line
+                                type="monotone"
+                                dataKey="deliveryFeesCollected"
+                                name="Delivery Fees"
+                                stroke="#ff9f40"
+                            />
+                            <Line
+                                type="monotone"
+                                dataKey="refunds"
+                                name="Refunds"
+                                stroke="#ff6384"
                             />
                             <Line
                                 type="monotone"

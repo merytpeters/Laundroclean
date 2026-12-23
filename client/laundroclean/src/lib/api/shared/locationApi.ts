@@ -1,6 +1,6 @@
 import { DropoffPointDto, DropoffPointsDto, ServiceAreaDto, ServiceAreasDto } from "src/types/location/location.dto";
 import { apiRequest } from "../requests";
-import { DropOffPointPayload, GetLocationListParams, GetLocationParams, ServiceAreaPayload, UpdateDropOffPointPayload } from "src/types/location/location";
+import { DropOffPointPayload, GetLocationListParams, GetLocationParams, ResolveServiceAreaPayload, ResolveServiceAreaResponse, ServiceAreaPayload, UpdateDropOffPointPayload, UpdateServiceAreaPayload } from "src/types/location/location";
 
 export const locationApi = {
     createDropOffPoint: (payload: DropOffPointPayload) =>
@@ -10,14 +10,10 @@ export const locationApi = {
         }),
 
     listDropOffPoints: (params?: GetLocationListParams) =>
-        apiRequest<DropoffPointsDto>('/dropoffpoint', {
-            params: params
-        }),
-    
+        apiRequest<DropoffPointsDto>('/dropoffpoint', { params }),
+
     getDropOffPointById: (dropoffId: string, params?: GetLocationParams) =>
-        apiRequest<DropoffPointDto>(`/dropoffpoint/${dropoffId}`, {
-            params: params
-        }),
+        apiRequest<DropoffPointDto>(`/dropoffpoint/${dropoffId}`, { params }),
 
     updateDropOffPointById: (dropoffId: string, payload: UpdateDropOffPointPayload) =>
         apiRequest<DropoffPointDto>(`/dropoffpoint/${dropoffId}`, {
@@ -29,7 +25,7 @@ export const locationApi = {
         apiRequest<DropoffPointDto | string>(`/dropoffpoint/${dropoffId}/inactive`, {
             method: "PATCH",
         }),
-    
+
     activateDropOffPointById: (dropoffId: string) =>
         apiRequest<DropoffPointDto>(`/dropoffpoint/${dropoffId}/active`, {
             method: "PATCH",
@@ -42,16 +38,18 @@ export const locationApi = {
         }),
 
     listServiceAreas: (params?: GetLocationListParams) =>
-        apiRequest<ServiceAreasDto>('/servicearea', {
-            params: params
-        }),
+        apiRequest<ServiceAreasDto>('/servicearea', { params }),
 
     getServiceAreaById: (serviceareaId: string, params?: GetLocationParams) =>
-        apiRequest<ServiceAreaDto>(`/servicearea/${serviceareaId}`, {
-            params: params
+        apiRequest<ServiceAreaDto>(`/servicearea/${serviceareaId}`, { params }),
+
+    resolveServiceArea: (payload: ResolveServiceAreaPayload) =>
+        apiRequest<ResolveServiceAreaResponse>('/servicearea/resolve', {
+            method: "POST",
+            body: JSON.stringify(payload),
         }),
 
-    updateServiceAreaById: (serviceareaId: string, payload: ServiceAreaPayload) =>
+    updateServiceAreaById: (serviceareaId: string, payload: UpdateServiceAreaPayload) =>
         apiRequest<ServiceAreaDto>(`/servicearea/${serviceareaId}`, {
             method: "PATCH",
             body: JSON.stringify(payload),

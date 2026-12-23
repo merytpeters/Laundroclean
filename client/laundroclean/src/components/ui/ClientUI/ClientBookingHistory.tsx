@@ -25,7 +25,10 @@ export default function ClientBookingHistory({ mappedBookingData }: BookingListP
                         <span>{receipt.profile?.user?.firstName} {receipt.profile?.user?.lastName}</span>
                         <span><b>Service:</b> {receipt.service?.name}</span>
                         <span><b>Ref Id:</b> {receipt.transactions?.[0]?.transactionRef}</span>
-                        <span><b>Amount:</b> {receipt.totalAmount}</span>
+                        <span><b>Service subtotal:</b> {receipt.currency} {receipt.totalAmount}</span>
+                        {Number(receipt.deliveryFee ?? 0) > 0 && (
+                            <span><b>Delivery fee{receipt.pickupTripType === "ROUND_TRIP" ? " (round trip)" : ""}:</b> {receipt.currency} {Number(receipt.deliveryFee).toLocaleString()}</span>
+                        )}
                         {receipt.discountAmount && (
                             <span><b>Discount received:</b> {receipt.currency} {receipt.discountAmount}</span>
                         )}

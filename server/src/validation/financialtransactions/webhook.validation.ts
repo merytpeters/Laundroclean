@@ -8,6 +8,9 @@ const updatePaymentFromWebhookSchema = z.object({
   paidAt: z.coerce.date().optional(),
   channel: z.string().optional(),
   authorization: z.json().optional(),
+  refundedAmount: z.number().int().nonnegative().optional(),
+  refundedAt: z.coerce.date().optional(),
+  deliveryFeeReturned: z.boolean().optional(),
 });
 
 export type UpdatePaymentFromWebhookSchema = z.infer<typeof updatePaymentFromWebhookSchema>

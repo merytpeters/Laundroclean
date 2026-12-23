@@ -139,8 +139,9 @@ const createBooking = async (
         const unitPrice = price.amount;
         const totalAmount = unitPrice.mul(quantity);
 
-        // 5. Address
+        // 5. Address (also resolves the active service area for pricing)
         let addressId: string | null = null;
+        let resolvedServiceArea: Awaited<ReturnType<typeof validateServiceArea>> = null;
 
         if (input.address) {
             try {
@@ -149,16 +150,19 @@ const createBooking = async (
                     throw new Error('At least one address line is required');
                 }
                 const { lat, lng } = await BookingUtils.geocodeAddress(addressLine);
-                if (input.deliveryType === 'PICK_UP') {
-                    const serviceArea = await validateServiceArea(tx, lat, lng);
-                    if (!serviceArea) {
-                        const nearest = await BookingUtils.nearestDropOffPoint(lat, lng, tx);
-                        throw new NotFoundError(
-                            `Pickup not available in your area. Nearest drop-off point: ${nearest?.name || 'Not found'}. Change deliveryType to Drop off`
-                        );
-                    }
+                resolvedServiceArea = await validateServiceArea(tx, lat, lng);
+                if (input.deliveryType === 'PICK_UP' && !resolvedServiceArea) {
+                    const nearest = await BookingUtils.nearestDropOffPoint(lat, lng, tx);
+                    throw new NotFoundError(
+                        `Pickup not available in your area. Nearest drop-off point: ${nearest?.name || 'Not found'}. Change deliveryType to Drop off`
+                    );
                 }
             } catch (error: any) {
+                // Eligibility decisions are authoritative; only geocoding/lookup
+                // failures fall back to a warning.
+                if (error instanceof NotFoundError) {
+                    throw error;
+                }
                 if (input.deliveryType === 'PICK_UP') {
                     bookingWarning = 'Location geocoding failed, check service areas to see if your location is serviced if not choose the nearest drop off to you:';
                 } else if (input.deliveryType === 'DROP_OFF' && input.dropOffPointId === undefined) {
@@ -195,9 +199,17 @@ const createBooking = async (
             addressId = address.id;
         }
 
+        // Delivery fee is resolved from the active service area that contains the
+        // booking address. It is snapshotted on the booking so later fee changes
+        // on the service area never rewrite historical bookings.
+        // Only pickup has a delivery fee. Drop-off clients bring items to us.
+        const deliveryFee = resolvedServiceArea && input.deliveryType === 'PICK_UP'
+            ? resolvedServiceArea.pickupDeliveryFee
+            : new Prisma.Decimal(0);
+
         // 6. Get profileid
         const userId = user.id;
-        const profile = await prisma.profile.findUnique({ where: { userId } });
+        const profile = await tx.profile.findUnique({ where: { userId } });
 
         if (!profile) {
             throw new NotFoundError('Can\'t find user\'s profile');
@@ -230,10 +242,10 @@ const createBooking = async (
                     }
                 }
 
-                // Promo application: check provided promo code, calculate discount and adjust totals
+                // Promo application: check provided promo code, calculate discount on the
+                // service subtotal. Delivery fee is added afterwards and is not discounted.
                 let promoCodeId: string | null = null;
                 let discountAmount: any = null;
-                let finalAmount: any = totalAmount;
 
                 if ((input as any).promoCode) {
                     const promo = await PromoService.getPromoByCodeForService ((input as any).promoCode, input.serviceId,);
@@ -255,9 +267,10 @@ const createBooking = async (
                     // Do not enforce or increment usage here; usage is applied when booking is CONFIRMED.
                     const calc = PromoService.calculateDiscount(Number(totalAmount), promo as any);
                     discountAmount = calc.discount;
-                    finalAmount = calc.finalAmount;
                     promoCodeId = promo.id;
                 }
+
+                const finalAmount = totalAmount.add(deliveryFee).sub(discountAmount ?? 0);
 
                 return await tx.booking.create({
                     data: {
@@ -279,6 +292,11 @@ const createBooking = async (
                         currency: price.currency,
                         pricingType: price.pricingType,
                         totalAmount,
+                        deliveryFee,
+                        serviceAreaId: resolvedServiceArea?.id ?? null,
+                        pickupTripType: resolvedServiceArea && input.deliveryType === 'PICK_UP'
+                            ? resolvedServiceArea.pickupTripType
+                            : null,
                         promoCodeId: promoCodeId,
                         discountAmount: discountAmount,
                         finalAmount: finalAmount,
@@ -373,6 +391,11 @@ const updateBooking = async (
             // 4. Pricing
             const unitPrice = price.amount;
             const totalAmount = unitPrice.mul(quantity);
+            const targetDeliveryType = input.deliveryType ?? booking.deliveryType;
+            let appliedDiscount = Number(booking.discountAmount ?? 0);
+
+            // Undefined means the address was not changed, so the snapshotted fee stays.
+            let resolvedServiceArea: Awaited<ReturnType<typeof validateServiceArea>> | null | undefined = undefined;
 
             const updateData: Prisma.BookingUpdateInput = {};
 
@@ -395,8 +418,8 @@ const updateBooking = async (
                 }
 
                 const calc = PromoService.calculateDiscount(Number(totalAmount), promo as any);
+                appliedDiscount = calc.discount;
                 updateData.discountAmount = calc.discount as any;
-                updateData.finalAmount = calc.finalAmount as any;
                 updateData.promoCode = { connect: { id: promo.id } } as any;
             }
 
@@ -408,20 +431,23 @@ const updateBooking = async (
                         throw new Error('At least one address line is required');
                     }
                     const { lat, lng } = await BookingUtils.geocodeAddress(addressLine);
-                    if (input.deliveryType === 'PICK_UP') {
-                        const serviceArea = await validateServiceArea(tx, lat, lng);
-                        if (!serviceArea) {
-                            const nearest = await BookingUtils.nearestDropOffPoint(lat, lng, tx);
-                            throw new NotFoundError(
-                                `Pickup not available in your area. Nearest drop-off point: ${nearest?.name || 'Not found'}. Change deliveryType to Drop off`
-                            );
-                        }
+                    resolvedServiceArea = await validateServiceArea(tx, lat, lng);
+                    if (targetDeliveryType === 'PICK_UP' && !resolvedServiceArea) {
+                        const nearest = await BookingUtils.nearestDropOffPoint(lat, lng, tx);
+                        throw new NotFoundError(
+                            `Pickup not available in your area. Nearest drop-off point: ${nearest?.name || 'Not found'}. Change deliveryType to Drop off`
+                        );
                     }
 
                 } catch (error: any) {
-                    if (input.deliveryType === 'PICK_UP') {
+                    // Eligibility decisions are authoritative; only geocoding/lookup
+                    // failures fall back to a warning.
+                    if (error instanceof NotFoundError) {
+                        throw error;
+                    }
+                    if (targetDeliveryType === 'PICK_UP') {
                         bookingWarning = 'Location geocoding failed, check service areas to see if your location is serviced if not choose the nearest drop off to you:';
-                    } else if (input.deliveryType === 'DROP_OFF' && input.dropOffPointId === undefined) {
+                    } else if (targetDeliveryType === 'DROP_OFF' && input.dropOffPointId === undefined) {
                         bookingWarning = 'Check drop off locations for the nearest place to drop off your clothes:';
                     }
                 }
@@ -466,10 +492,26 @@ const updateBooking = async (
                 }
             }
 
+            const deliveryFee = resolvedServiceArea === undefined
+                ? booking.deliveryFee
+                : resolvedServiceArea && targetDeliveryType === 'PICK_UP'
+                    ? resolvedServiceArea.pickupDeliveryFee
+                    : new Prisma.Decimal(0);
             updateData.unitPrice = unitPrice;
             updateData.currency = price.currency;
             updateData.pricingType = price.pricingType;
             updateData.totalAmount = totalAmount;
+            updateData.deliveryFee = deliveryFee;
+            updateData.finalAmount = totalAmount.add(deliveryFee).sub(appliedDiscount);
+
+            if (resolvedServiceArea !== undefined) {
+                updateData.serviceArea = resolvedServiceArea
+                    ? { connect: { id: resolvedServiceArea.id } }
+                    : { disconnect: true };
+                updateData.pickupTripType = resolvedServiceArea && targetDeliveryType === 'PICK_UP'
+                    ? resolvedServiceArea.pickupTripType
+                    : null;
+            }
 
             // Enforce per-service daily booking limit when changing service or scheduled date
             const targetServiceId = (input as any).serviceId ?? booking.serviceId;

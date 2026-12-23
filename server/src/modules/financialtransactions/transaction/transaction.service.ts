@@ -1,5 +1,5 @@
 import prisma from '../../../config/prisma.js';
-import type { Prisma, Transaction, Payment } from '@prisma/client';
+import type { Prisma, Transaction, Payment, Currency } from '@prisma/client';
 import { TransactionValidation } from '../../../validation/index.js';
 import type { CreateTransactionSchema } from '../../../validation/financialtransactions/transactions.validation.js';
 import { TransactionStatus, PaymentStatus } from '@prisma/client';
@@ -10,6 +10,56 @@ import { PromoUsageService } from '../../promocode/index.js';
 
 
 type TransactionCreateInput = Prisma.TransactionCreateInput;
+
+type DeliveryFeeBooking = {
+    id: string;
+    customBookingId: string;
+    deliveryFee: Prisma.Decimal;
+    currency: { toString(): string } | string;
+    pickupTripType?: { toString(): string } | string | null;
+    profile: { userId: string };
+};
+
+/**
+ * The delivery fee is paid to an external provider, so it is recorded as its
+ * own DELIVERY expense. The bookingId is unique, making this idempotent even
+ * if a payment status is synced more than once.
+ */
+const recordDeliveryFeeExpense = async (
+    db: Prisma.TransactionClient,
+    booking: DeliveryFeeBooking
+) => {
+    const amount = PaymentUtils.toMinorUnit(booking.deliveryFee.toNumber());
+    if (amount <= 0) return;
+
+    const now = new Date();
+    const expenseDate = new Date(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate()
+    ));
+    const tripType = booking.pickupTripType?.toString();
+    const description = `Delivery fee (${tripType ?? 'SINGLE_TRIP'}) for booking ${booking.customBookingId}`;
+    const currency = booking.currency.toString() as Currency;
+
+    await db.expense.upsert({
+        where: { bookingId: booking.id },
+        create: {
+            description,
+            amount,
+            currency,
+            category: 'DELIVERY',
+            expenseDate,
+            createdById: booking.profile.userId,
+            bookingId: booking.id,
+        },
+        update: {
+            description,
+            amount,
+            currency,
+        },
+    });
+};
 
 const paymentToTransactionMap: Record<PaymentStatus, TransactionStatus | null> = {
     INITIATED: TransactionStatus.PENDING,
@@ -47,16 +97,28 @@ export class TransactionService {
             },
         });
 
-        if (existing) return existing;
-
         const paidAmount = booking.finalAmount ? booking.finalAmount : booking.totalAmount;
+        const expectedMinor = PaymentUtils.toMinorUnit(paidAmount.toNumber());
+
+        if (existing) {
+            // A pending transaction has no payments yet, so its expected amount
+            // must follow the booking's latest pricing snapshot (which includes
+            // the delivery fee resolved from the booking address).
+            if (existing.payment.length === 0 && existing.paidAmount !== expectedMinor) {
+                return db.transaction.update({
+                    where: { id: existing.id },
+                    data: { paidAmount: expectedMinor },
+                });
+            }
+            return existing;
+        }
 
         const data: TransactionCreateInput = {
             booking: {
                 connect: { id: booking.id },
             },
             userId: validatedData.userId,
-            paidAmount: PaymentUtils.toMinorUnit(paidAmount.toNumber()),
+            paidAmount: expectedMinor,
             transactionRef: PaymentUtils.generateTransactionRef(),
         };
 
@@ -94,7 +156,7 @@ export class TransactionService {
 
         if (transactionStatus === TransactionStatus.SUCCESS) {
             await prisma.$transaction(async (tx) => {
-                const booking = await db.booking.update({
+                const booking = await tx.booking.update({
                     where: { id: fullPayment.transaction.bookingId },
                     data: {
                         status: 'CONFIRMED',
@@ -119,6 +181,8 @@ export class TransactionService {
                     await tx.promoCode.update({ where: { id: promo.id }, data: { timesUsed: { increment: 1 } } });
                     await PromoUsageService.incrementUsage(tx, booking.profile.userId, promo.id);
                 }
+
+                await recordDeliveryFeeExpense(tx, booking);
             });
         }
 
@@ -135,13 +199,29 @@ export class TransactionService {
             });
         }
 
-        if (transactionStatus === TransactionStatus.REFUNDED) {
-            await db.booking.update({
-                where: { id: fullPayment.transaction.bookingId },
-                data: {
-                    status: 'CANCELLED',
-                },
-            });
+        if (
+            transactionStatus === TransactionStatus.REFUNDED ||
+            transactionStatus === TransactionStatus.PARTIALLY_REFUNDED
+        ) {
+            if (transactionStatus === TransactionStatus.REFUNDED) {
+                await db.booking.update({
+                    where: { id: fullPayment.transaction.bookingId },
+                    data: {
+                        status: 'CANCELLED',
+                    },
+                });
+            }
+
+            // Business rule: keep the recorded delivery cost unless the refund
+            // explicitly states that the delivery fee was returned to the client.
+            if (fullPayment.deliveryFeeReturned) {
+                await db.expense.deleteMany({
+                    where: {
+                        bookingId: fullPayment.transaction.bookingId,
+                        category: 'DELIVERY',
+                    },
+                });
+            }
         }
 
         return updatedTransaction;

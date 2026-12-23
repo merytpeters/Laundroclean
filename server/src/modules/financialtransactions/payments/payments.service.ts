@@ -23,11 +23,42 @@ const PAYMENT_REDIRECT_URL = config.PAYMENT_REDIRECT_URL;
 
 const opayService = new OpayService();
 
-export class PaymentService {
+const REFUND_STATUSES: PaymentStatus[] = [
+  PaymentStatus.REFUNDED,
+  PaymentStatus.PARTIALLY_REFUNDED,
+  PaymentStatus.REVERSED,
+];
 
-  constructor(
-    private readonly transactionService: TransactionService,
-  ) { }
+const buildRefundUpdate = (
+  payment: { amount: number },
+  payload: {
+    status?: PaymentStatus | undefined;
+    refundedAmount?: number | undefined;
+    refundedAt?: Date | undefined;
+    deliveryFeeReturned?: boolean | undefined;
+  }
+): Prisma.PaymentUpdateInput => {
+  const isRefund = payload.status ? REFUND_STATUSES.includes(payload.status) : false;
+  return {
+    ...(payload.refundedAmount !== undefined && {
+      refundedAmount: payload.refundedAmount,
+    }),
+    ...(isRefund && payload.refundedAmount === undefined && {
+      refundedAmount:
+        payload.status === PaymentStatus.PARTIALLY_REFUNDED ? 0 : payment.amount,
+    }),
+    ...(payload.refundedAt !== undefined && { refundedAt: payload.refundedAt }),
+    ...(isRefund && payload.refundedAt === undefined && { refundedAt: new Date() }),
+    ...(payload.deliveryFeeReturned !== undefined && {
+      deliveryFeeReturned: payload.deliveryFeeReturned,
+    }),
+  };
+};
+
+export class PaymentService {
+  private get transactionService(): TransactionService {
+    return new TransactionService();
+  }
 
   async initiatePayment(payload: InitiatePaymentSchema) {
     return prisma.$transaction(async (tx) => {
@@ -195,7 +226,7 @@ export class PaymentService {
         throw new NotFoundError('Payment not found');
       }
 
-      if (payment.status === 'SUCCESS') {
+      if (payment.status === 'SUCCESS' && !REFUND_STATUSES.includes(payload.status)) {
         return payment;
       }
 
@@ -205,6 +236,7 @@ export class PaymentService {
         },
         data: {
           status: payload.status,
+          ...buildRefundUpdate(payment, payload),
 
           ...(payload.channel && {
             channel: payload.channel,
@@ -316,6 +348,7 @@ export class PaymentService {
         ...(payload.providerRef !== undefined && {
           providerRef: payload.providerRef,
         }),
+        ...buildRefundUpdate(payment, payload),
       };
 
       const updatedPayment = await this.applyPaymentUpdate(
@@ -498,11 +531,19 @@ export class PaymentService {
       case 'CLOSE':
         return PaymentStatus.ABANDONED;
 
+      case 'REFUNDED':
+        return PaymentStatus.REFUNDED;
+
+      case 'PARTIALLY_REFUNDED':
+        return PaymentStatus.PARTIALLY_REFUNDED;
+
+      case 'REVERSED':
+        return PaymentStatus.REVERSED;
+
       default:
         return PaymentStatus.PENDING;
     }
   }
 }
 
-const transactionService = new TransactionService();
-export const paymentService = new PaymentService(transactionService);
+export const paymentService = new PaymentService();

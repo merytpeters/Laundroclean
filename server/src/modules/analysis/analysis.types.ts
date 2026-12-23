@@ -42,6 +42,9 @@ export type RevenuePoint = {
     date: string;
     currency: Currency;
     grossRevenue: number;
+    serviceRevenue: number;
+    deliveryFeesCollected: number;
+    refunds: number;
     netRevenue: number;
     expenses: number;
     netProfit: number;
@@ -114,13 +117,15 @@ export type ExpenseAnalytics = {
 
 export type FinancialAnalytics = {
     grossRevenue: MoneyAmount[];
+    serviceRevenue: MoneyAmount[];
+    deliveryFeesCollected: MoneyAmount[];
     refunds: MoneyAmount[];
     netRevenue: MoneyAmount[];
     expenses: MoneyAmount[];
     netProfit: MoneyAmount[];
     outstandingPayments: MoneyAmount[];
     totalTransactions: number;
-    refundTrackingAvailable: false;
+    refundTrackingAvailable: true;
 };
 
 export type RevenueComparison = {

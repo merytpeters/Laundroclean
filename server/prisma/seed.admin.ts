@@ -10,27 +10,40 @@ async function seedAdmin() {
     throw new Error('ADMIN_EMAIL or ADMIN_PASSWORD not set in .env');
   }
 
-  // Check if admin already exists
-  const existingAdmin = await prisma.user.findUnique({
-    where: { email: ADMIN_EMAIL },
-  });
-
-  if (existingAdmin) {
-    console.log('Admin user already exists, skipping...');
-    return;
-  }
-
   const password = await AuthUtils.hashPassword(ADMIN_PASSWORD);
 
+  // Keep the ADMIN role permissions idempotent so new permission keys (e.g.
+  // service-area/drop-off) are present in existing deployments.
   const adminRole = await prisma.companyRoleTitle.upsert({
     where: { title: 'ADMIN' },
-    update: {},
+    update: {
+      level: config.ADMIN_ROLE_LEVEL,
+      permissions: ['*'],
+    },
     create: {
       title: 'ADMIN',
       level: config.ADMIN_ROLE_LEVEL,
       permissions: ['*'],
     },
   });
+
+  // Check if admin already exists
+  const existingAdmin = await prisma.user.findUnique({
+    where: { email: ADMIN_EMAIL },
+  });
+
+  if (existingAdmin) {
+    await prisma.user.update({
+      where: { id: existingAdmin.id },
+      data: {
+        type: 'COMPANYUSER',
+        role: { connect: { id: adminRole.id } },
+        isActive: true,
+      },
+    });
+    console.log('Admin user already exists; ensured ADMIN role/permissions.');
+    return;
+  }
 
   const user = await prisma.user.create({
     data: {

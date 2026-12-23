@@ -20,6 +20,9 @@ export type BookingDetail = {
     unitPrice?: number;
     totalAmount?: number;
     discountAmount?: number;
+    deliveryFee?: number;
+    serviceAreaId?: string;
+    pickupTripType?: "SINGLE_TRIP" | "ROUND_TRIP";
     finalAmount?: number;
     pickupTime?: string;
     isActive?: boolean;
@@ -33,6 +36,7 @@ export type BookingReceipt = {
     customBookingId: string;
     serviceType: string;
     paidAmount: number;
+    deliveryFee?: number;
     currency: string;
     channel: string;
     provider?: string;

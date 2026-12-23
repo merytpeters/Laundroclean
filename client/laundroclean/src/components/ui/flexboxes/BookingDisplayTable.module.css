@@ -26,8 +26,8 @@
 .bdctable thead th,
 .bdctable tbody td {
   text-align: left;
-  padding: 2em 1em;
-  white-space: nowrap;
+  padding: 1.5em 1em;
+  /*white-space: nowrap;*/
 }
 
 .editbtn {

@@ -17,6 +17,8 @@ import { CalendarRowPayload } from 'src/types/calendar/calendar';
 import { getMinPickupDate, toUTCISOString } from 'src/utils/globalTimezone';
 import { toast } from 'sonner';
 import { DropoffPointsDto } from 'src/types/location/location.dto';
+import { ResolveServiceAreaResponse } from 'src/types/location/location';
+import { useResolveServiceArea } from 'src/hooks/locations/useServiceAreas';
 
 
 interface PaymentButtonProps {
@@ -87,6 +89,14 @@ export default function BookingForm({
         number | string | null
     >(null);
     const [bookingIdState, setBookingIdState] = useState<string | number | undefined>(undefined);
+    const [serviceAreaQuote, setServiceAreaQuote] = useState<ResolveServiceAreaResponse | null>(null);
+    const [bookingBreakdown, setBookingBreakdown] = useState<{
+        totalAmount: number;
+        deliveryFee: number;
+        discountAmount: number;
+        finalAmount: number;
+        pickupTripType?: "SINGLE_TRIP" | "ROUND_TRIP";
+    } | null>(null);
     const bookingref = (
         user?.authUser?.type === "CLIENT"
             ? `/user/payment?bookingId=${bookingIdState}`
@@ -177,8 +187,39 @@ export default function BookingForm({
     );
 
     const selectedDeliveryType = formData.watch("deliveryType");
+    const watchedAddressLine1 = formData.watch("address.addressLine1");
+    const watchedAddressLine2 = formData.watch("address.addressLine2");
+    const bookingAddress = [watchedAddressLine1, watchedAddressLine2]
+        .filter(Boolean)
+        .join(", ");
+    const debouncedBookingAddress = useDebounce(bookingAddress, 500);
+    const { mutate: resolveServiceArea } = useResolveServiceArea();
 
-    // console.log("Selected delivery type:", selectedDeliveryType);
+    // Backend-authoritative coverage check: the same service-area bounds and
+    // fee configuration used when the booking is created.
+    useEffect(() => {
+        if (!debouncedBookingAddress || !selectedDeliveryType) {
+            setServiceAreaQuote(null);
+            return;
+        }
+
+        let cancelled = false;
+        resolveServiceArea(
+            {
+                address: debouncedBookingAddress,
+                deliveryType: selectedDeliveryType,
+            },
+            {
+                onSuccess: (res) => {
+                    if (!cancelled) setServiceAreaQuote(res?.data ?? null);
+                },
+            }
+        );
+
+        return () => {
+            cancelled = true;
+        };
+    }, [debouncedBookingAddress, selectedDeliveryType, resolveServiceArea]);
 
     /*
      * --------------------------------------------------
@@ -383,7 +424,7 @@ export default function BookingForm({
                     calendarResponse?.data?.userId ??
                     values.assignedToId;
 
-            } catch (error) {
+            } catch {
                 return;
             }
         }
@@ -411,9 +452,17 @@ export default function BookingForm({
             },
             {
                 onSuccess: (response) => {
-                    const finalAmount =
-                        response?.data?.finalAmount;
-                    const bookingId = response.data?.id
+                    const data = response?.data;
+                    const finalAmount = data?.finalAmount;
+                    const bookingId = response.data?.id;
+
+                    setBookingBreakdown({
+                        totalAmount: Number(data?.totalAmount ?? 0),
+                        deliveryFee: Number(data?.deliveryFee ?? 0),
+                        discountAmount: Number(data?.discountAmount ?? 0),
+                        finalAmount: Number(finalAmount ?? 0),
+                        pickupTripType: data?.pickupTripType,
+                    });
 
                     // store booking info in company menu context so PaymentModal can pick it up
                     try {
@@ -969,6 +1018,55 @@ export default function BookingForm({
                         )}
                     </select>
                 </div>
+
+                {bookingAddress && selectedDeliveryType && (
+                    <div className={styles.fullWidthField}>
+                        {serviceAreaQuote ? (
+                            <p className={serviceAreaQuote.isCovered ? styles.coverageNote : styles.coverageWarning}>
+                                {serviceAreaQuote.isCovered
+                                    ? `Address is within ${serviceAreaQuote.serviceArea?.name ?? "a service area"}.`
+                                    : "This address is outside an active service area. Choose a drop-off point instead."}
+                                {selectedDeliveryType === "PICK_UP" && serviceAreaQuote.deliveryFee > 0 && (
+                                    <span>
+                                        {" "}Pickup delivery fee: {currencySymbol} {serviceAreaQuote.deliveryFee.toLocaleString()}
+                                        {serviceAreaQuote.pickupTripType === "ROUND_TRIP" ? " (round trip)" : " (single trip)"}
+                                    </span>
+                                )}
+                                {selectedDeliveryType === "DROP_OFF" && (
+                                    <span> Drop-off bookings have no delivery fee.</span>
+                                )}
+                            </p>
+                        ) : (
+                            <p className={styles.coverageNote}>Checking service area for this address...</p>
+                        )}
+                    </div>
+                )}
+
+                {bookingBreakdown && (
+                    <div className={styles.fullWidthField}>
+                        <div className={styles.feeBreakdown}>
+                            <div className={styles.breakdownRow}>
+                                <span>Service subtotal</span>
+                                <span>{currencySymbol} {bookingBreakdown.totalAmount.toLocaleString()}</span>
+                            </div>
+                            <div className={styles.breakdownRow}>
+                                <span>Delivery fee{bookingBreakdown.pickupTripType === "ROUND_TRIP" ? " (round trip)" : ""}</span>
+                                <span>{currencySymbol} {bookingBreakdown.deliveryFee.toLocaleString()}</span>
+                            </div>
+                            {bookingBreakdown.discountAmount > 0 && (
+                                <div className={styles.breakdownRow}>
+                                    <span>Discount</span>
+                                    <span>- {currencySymbol} {bookingBreakdown.discountAmount.toLocaleString()}</span>
+                                </div>
+                            )}
+                            <div className={`${styles.breakdownRow} ${styles.breakdownTotal}`}>
+                                <span>Total to pay</span>
+                                <span>{currencySymbol} {bookingBreakdown.finalAmount.toLocaleString()}</span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 {selectedDeliveryType === "PICK_UP" && (
                     <div
                         className={styles.field}

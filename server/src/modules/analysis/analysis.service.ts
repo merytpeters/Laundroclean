@@ -7,7 +7,7 @@ import {
 } from '@prisma/client';
 import prisma from '../../config/prisma.js';
 import { PaymentUtils } from '../financialtransactions/index.js';
-import { NotFoundError } from '../../middlewares/errorHandler.js';
+import { ForbiddenError, NotFoundError } from '../../middlewares/errorHandler.js';
 import type {
     AnalysisOverviewResponse,
     AnalysisPeriod,
@@ -201,6 +201,10 @@ const revenuePaymentSelect = Prisma.validator<Prisma.PaymentSelect>()({
     currency: true,
     channel: true,
     provider: true,
+    status: true,
+    refundedAmount: true,
+    refundedAt: true,
+    deliveryFeeReturned: true,
     paidAt: true,
     initiatedAt: true,
     transactionId: true,
@@ -212,6 +216,7 @@ const revenuePaymentSelect = Prisma.validator<Prisma.PaymentSelect>()({
                 select: {
                     id: true,
                     serviceId: true,
+                    deliveryFee: true,
                     service: { select: { name: true } },
                 },
             },
@@ -225,6 +230,9 @@ type RevenuePayment = Prisma.PaymentGetPayload<{
 
 type RevenueAggregation = {
     totals: Map<Currency, number>;
+    serviceTotals: Map<Currency, number>;
+    deliveryTotals: Map<Currency, number>;
+    deliveryByDay: Map<string, { date: string; currency: Currency; amountMinor: number }>;
     transactionIds: Set<string>;
     byMethod: Map<
         string,
@@ -251,6 +259,9 @@ type RevenueAggregation = {
 function emptyAggregation(): RevenueAggregation {
     return {
         totals: new Map(),
+        serviceTotals: new Map(),
+        deliveryTotals: new Map(),
+        deliveryByDay: new Map(),
         transactionIds: new Set(),
         byMethod: new Map(),
         byService: new Map(),
@@ -291,6 +302,17 @@ function aggregateRevenue(payments: RevenuePayment[]): RevenueAggregation {
         const collected = Math.min(rawTotal, expected);
         aggregation.transactionIds.add(transactionId);
 
+        // The delivery fee is a pass-through collected with the booking. Allocate
+        // it first so service revenue excludes it. The snapshot on the booking is
+        // authoritative, so later service-area fee changes cannot rewrite history.
+        const deliveryFeeMinor = Math.min(
+            expected,
+            PaymentUtils.toMinorUnit(
+                Number(ordered[0]?.transaction.booking?.deliveryFee ?? 0)
+            )
+        );
+        let remainingDelivery = deliveryFeeMinor;
+
         let allocated = 0;
         ordered.forEach((payment, index) => {
             const isLast = index === ordered.length - 1;
@@ -301,6 +323,15 @@ function aggregateRevenue(payments: RevenuePayment[]): RevenueAggregation {
 
             const currency = payment.currency;
             increment(aggregation.totals, currency, effective);
+
+            const deliveryEffective = Math.min(
+                Math.max(effective, 0),
+                Math.max(remainingDelivery, 0)
+            );
+            remainingDelivery -= deliveryEffective;
+            const serviceEffective = effective - deliveryEffective;
+            increment(aggregation.serviceTotals, currency, serviceEffective);
+            increment(aggregation.deliveryTotals, currency, deliveryEffective);
 
             const paidAt = payment.paidAt ?? payment.initiatedAt;
             const date = formatDateOnly(paidAt);
@@ -313,6 +344,18 @@ function aggregateRevenue(payments: RevenuePayment[]): RevenueAggregation {
                     date,
                     currency,
                     amountMinor: effective,
+                });
+            }
+
+            const deliveryDayKey = `${date}|${currency}`;
+            const deliveryDay = aggregation.deliveryByDay.get(deliveryDayKey);
+            if (deliveryDay) {
+                deliveryDay.amountMinor += deliveryEffective;
+            } else {
+                aggregation.deliveryByDay.set(deliveryDayKey, {
+                    date,
+                    currency,
+                    amountMinor: deliveryEffective,
                 });
             }
 
@@ -335,14 +378,14 @@ function aggregateRevenue(payments: RevenuePayment[]): RevenueAggregation {
             const serviceKey = `${booking.serviceId}|${currency}`;
             const serviceEntry = aggregation.byService.get(serviceKey);
             if (serviceEntry) {
-                serviceEntry.amountMinor += effective;
+                serviceEntry.amountMinor += serviceEffective;
                 serviceEntry.bookingIds.add(booking.id);
             } else {
                 aggregation.byService.set(serviceKey, {
                     serviceId: booking.serviceId,
                     serviceName: booking.service.name,
                     currency,
-                    amountMinor: effective,
+                    amountMinor: serviceEffective,
                     bookingIds: new Set([booking.id]),
                 });
             }
@@ -522,41 +565,88 @@ function buildExpenseBreakdown(
     };
 }
 
+type RefundAggregation = {
+    totals: Map<Currency, number>;
+    byDay: Map<string, { date: string; currency: Currency; amountMinor: number }>;
+};
+
+function aggregateRefunds(payments: RevenuePayment[]): RefundAggregation {
+    const totals = new Map<Currency, number>();
+    const byDay = new Map<
+        string,
+        { date: string; currency: Currency; amountMinor: number }
+    >();
+
+    for (const payment of payments) {
+        if (payment.refundedAmount <= 0) continue;
+
+        increment(totals, payment.currency, payment.refundedAmount);
+        const date = formatDateOnly(payment.refundedAt ?? payment.paidAt ?? payment.initiatedAt);
+        const key = `${date}|${payment.currency}`;
+        const existing = byDay.get(key);
+        if (existing) {
+            existing.amountMinor += payment.refundedAmount;
+        } else {
+            byDay.set(key, {
+                date,
+                currency: payment.currency,
+                amountMinor: payment.refundedAmount,
+            });
+        }
+    }
+
+    return { totals, byDay };
+}
+
 function buildRevenueOverTime(
     revenue: RevenueAggregation,
+    refunds: RefundAggregation,
     expensesByDay: Map<
         string,
         { date: string; currency: Currency; amountMinor: number }
     >
 ): RevenuePoint[] {
-    const points = new Map<
-        string,
-        { date: string; currency: Currency; gross: number; expenses: number }
-    >();
+    type Point = {
+        date: string;
+        currency: Currency;
+        gross: number;
+        delivery: number;
+        refunds: number;
+        expenses: number;
+    };
+    const points = new Map<string, Point>();
+
+    const ensurePoint = (
+        date: string,
+        currency: Currency
+    ): Point => {
+        const key = `${date}|${currency}`;
+        const existing = points.get(key);
+        if (existing) return existing;
+        const point: Point = {
+            date,
+            currency,
+            gross: 0,
+            delivery: 0,
+            refunds: 0,
+            expenses: 0,
+        };
+        points.set(key, point);
+        return point;
+    };
 
     for (const entry of revenue.byDay.values()) {
-        const key = `${entry.date}|${entry.currency}`;
-        points.set(key, {
-            date: entry.date,
-            currency: entry.currency,
-            gross: entry.amountMinor,
-            expenses: 0,
-        });
+        const point = ensurePoint(entry.date, entry.currency);
+        point.gross = entry.amountMinor;
     }
-
+    for (const entry of revenue.deliveryByDay.values()) {
+        ensurePoint(entry.date, entry.currency).delivery = entry.amountMinor;
+    }
+    for (const entry of refunds.byDay.values()) {
+        ensurePoint(entry.date, entry.currency).refunds += entry.amountMinor;
+    }
     for (const entry of expensesByDay.values()) {
-        const key = `${entry.date}|${entry.currency}`;
-        const existing = points.get(key);
-        if (existing) {
-            existing.expenses += entry.amountMinor;
-        } else {
-            points.set(key, {
-                date: entry.date,
-                currency: entry.currency,
-                gross: 0,
-                expenses: entry.amountMinor,
-            });
-        }
+        ensurePoint(entry.date, entry.currency).expenses += entry.amountMinor;
     }
 
     return Array.from(points.values())
@@ -569,11 +659,23 @@ function buildRevenueOverTime(
             date: entry.date,
             currency: entry.currency,
             grossRevenue: PaymentUtils.toDisplayAmount(entry.gross),
-            netRevenue: PaymentUtils.toDisplayAmount(entry.gross),
+            serviceRevenue: PaymentUtils.toDisplayAmount(entry.gross - entry.delivery),
+            deliveryFeesCollected: PaymentUtils.toDisplayAmount(entry.delivery),
+            refunds: PaymentUtils.toDisplayAmount(entry.refunds),
+            netRevenue: PaymentUtils.toDisplayAmount(entry.gross - entry.refunds),
             expenses: PaymentUtils.toDisplayAmount(entry.expenses),
-            netProfit: PaymentUtils.toDisplayAmount(entry.gross - entry.expenses),
+            netProfit: PaymentUtils.toDisplayAmount(
+                entry.gross - entry.refunds - entry.expenses
+            ),
         }));
 }
+
+const COLLECTED_PAYMENT_STATUSES: PaymentStatus[] = [
+    PaymentStatus.SUCCESS,
+    PaymentStatus.REFUNDED,
+    PaymentStatus.PARTIALLY_REFUNDED,
+    PaymentStatus.REVERSED,
+];
 
 async function fetchRevenuePayments(
     start: Date,
@@ -581,8 +683,21 @@ async function fetchRevenuePayments(
 ): Promise<RevenuePayment[]> {
     return prisma.payment.findMany({
         where: {
-            status: PaymentStatus.SUCCESS,
+            status: { in: COLLECTED_PAYMENT_STATUSES },
             paidAt: { gte: start, lt: endExclusive },
+        },
+        select: revenuePaymentSelect,
+    });
+}
+
+async function fetchRefundedPayments(
+    start: Date,
+    endExclusive: Date
+): Promise<RevenuePayment[]> {
+    return prisma.payment.findMany({
+        where: {
+            refundedAt: { gte: start, lt: endExclusive },
+            refundedAmount: { gt: 0 },
         },
         select: revenuePaymentSelect,
     });
@@ -602,8 +717,8 @@ async function getOutstandingPayments(): Promise<MoneyAmount[]> {
             transactions: {
                 select: {
                     payment: {
-                        where: { status: PaymentStatus.SUCCESS },
-                        select: { amount: true },
+                        where: { status: { in: COLLECTED_PAYMENT_STATUSES } },
+                        select: { amount: true, refundedAmount: true },
                     },
                 },
             },
@@ -620,7 +735,8 @@ async function getOutstandingPayments(): Promise<MoneyAmount[]> {
             (sum, transaction) =>
                 sum +
                 transaction.payment.reduce(
-                    (paymentSum, payment) => paymentSum + payment.amount,
+                    (paymentSum, payment) =>
+                        paymentSum + Math.max(0, payment.amount - payment.refundedAmount),
                     0
                 ),
             0
@@ -710,40 +826,49 @@ async function getBookingAnalytics(
 
 function buildFinancialAnalytics(
     revenue: RevenueAggregation,
+    refunds: RefundAggregation,
     expenses: ReturnType<typeof buildExpenseBreakdown>,
     outstanding: MoneyAmount[],
     totalTransactions: number
 ): FinancialAnalytics {
     const currencies = new Set<Currency>([
         ...revenue.totals.keys(),
+        ...refunds.totals.keys(),
         ...expenses.totals.keys(),
     ]);
+    const sortedCurrencies = Array.from(currencies).sort((left, right) =>
+        left.localeCompare(right)
+    );
+    const moneyFor = (totals: Map<Currency, number>): MoneyAmount[] =>
+        sortedCurrencies.map((currency) => toMoney(currency, totals.get(currency) ?? 0));
 
-    const gross = moneyFromTotals(revenue.totals);
-    const refunds = Array.from(currencies)
-        .sort((left, right) => left.localeCompare(right))
-        .map((currency) => toMoney(currency, 0));
-    const netRevenue = moneyFromTotals(revenue.totals);
-    const expenseTotals = moneyFromTotals(expenses.totals);
-    const netProfit = Array.from(currencies)
-        .sort((left, right) => left.localeCompare(right))
-        .map((currency) =>
-            toMoney(
-                currency,
-                (revenue.totals.get(currency) ?? 0) -
-                    (expenses.totals.get(currency) ?? 0)
-            )
-        );
+    const netRevenue = sortedCurrencies.map((currency) =>
+        toMoney(
+            currency,
+            (revenue.totals.get(currency) ?? 0) -
+                (refunds.totals.get(currency) ?? 0)
+        )
+    );
+    const netProfit = sortedCurrencies.map((currency) =>
+        toMoney(
+            currency,
+            (revenue.totals.get(currency) ?? 0) -
+                (refunds.totals.get(currency) ?? 0) -
+                (expenses.totals.get(currency) ?? 0)
+        )
+    );
 
     return {
-        grossRevenue: gross,
-        refunds,
+        grossRevenue: moneyFor(revenue.totals),
+        serviceRevenue: moneyFor(revenue.serviceTotals),
+        deliveryFeesCollected: moneyFor(revenue.deliveryTotals),
+        refunds: moneyFor(refunds.totals),
         netRevenue,
-        expenses: expenseTotals,
+        expenses: moneyFor(expenses.totals),
         netProfit,
         outstandingPayments: outstanding,
         totalTransactions,
-        refundTrackingAvailable: false,
+        refundTrackingAvailable: true,
     };
 }
 
@@ -754,60 +879,68 @@ async function getOverview(
     const period = resolvePeriod(query, now);
     const previousPeriod = previousPeriodFor(period);
 
-    const [currentPayments, previousPayments, expenses, outstanding, totalTransactions] =
-        await Promise.all([
-            fetchRevenuePayments(period.start, period.endExclusive),
-            fetchRevenuePayments(
-                previousPeriod.start,
-                previousPeriod.endExclusive
-            ),
-            findExpensesInPeriod(period.start, period.endExclusive),
-            getOutstandingPayments(),
-            prisma.transaction.count({
-                where: {
-                    status: 'SUCCESS',
-                    paidAt: { gte: period.start, lt: period.endExclusive },
-                },
-            }),
-        ]);
+    const [
+        currentPayments,
+        previousPayments,
+        currentRefundedPayments,
+        previousRefundedPayments,
+        expenses,
+        outstanding,
+    ] = await Promise.all([
+        fetchRevenuePayments(period.start, period.endExclusive),
+        fetchRevenuePayments(previousPeriod.start, previousPeriod.endExclusive),
+        fetchRefundedPayments(period.start, period.endExclusive),
+        fetchRefundedPayments(previousPeriod.start, previousPeriod.endExclusive),
+        findExpensesInPeriod(period.start, period.endExclusive),
+        getOutstandingPayments(),
+    ]);
 
+    const totalTransactions = new Set(
+        currentPayments.map((payment) => payment.transactionId)
+    ).size;
     const revenue = aggregateRevenue(currentPayments);
     const previousRevenue = aggregateRevenue(previousPayments);
+    const refunds = aggregateRefunds(currentRefundedPayments);
+    const previousRefunds = aggregateRefunds(previousRefundedPayments);
     const bookings = await getBookingAnalytics(period.start, period.endExclusive);
     const expenseAnalysis = buildExpenseBreakdown(expenses);
 
     const financial = buildFinancialAnalytics(
         revenue,
+        refunds,
         expenseAnalysis,
         outstanding,
         totalTransactions
     );
     const primaryCurrency = getPrimaryCurrency(financial.grossRevenue);
     const previousGrossMinor = previousRevenue.totals.get(primaryCurrency) ?? 0;
-    const previousExpenseMinor = 0;
+    const previousRefundMinor = previousRefunds.totals.get(primaryCurrency) ?? 0;
+    const currentNetMinor =
+        (revenue.totals.get(primaryCurrency) ?? 0) -
+        (refunds.totals.get(primaryCurrency) ?? 0);
+    const previousNetMinor = previousGrossMinor - previousRefundMinor;
 
     const comparison: RevenueComparison = {
         currency: primaryCurrency,
         previousPeriod: toAnalysisPeriod(previousPeriod),
         previousGrossRevenue: PaymentUtils.toDisplayAmount(previousGrossMinor),
-        previousNetRevenue: PaymentUtils.toDisplayAmount(
-            previousGrossMinor - previousExpenseMinor
-        ),
+        previousNetRevenue: PaymentUtils.toDisplayAmount(previousNetMinor),
         grossRevenueChangePercent: roundPercent(
             revenue.totals.get(primaryCurrency) ?? 0,
             previousGrossMinor
         ),
-        netRevenueChangePercent: roundPercent(
-            revenue.totals.get(primaryCurrency) ?? 0,
-            previousGrossMinor - previousExpenseMinor
-        ),
+        netRevenueChangePercent: roundPercent(currentNetMinor, previousNetMinor),
     };
 
     return {
         period: toAnalysisPeriod(period),
         comparison,
         financial,
-        revenueOverTime: buildRevenueOverTime(revenue, expenseAnalysis.byDay),
+        revenueOverTime: buildRevenueOverTime(
+            revenue,
+            refunds,
+            expenseAnalysis.byDay
+        ),
         revenueByMethod: toMethodBreakdown(revenue),
         revenueByService: toServiceBreakdown(revenue),
         bookings,
@@ -815,13 +948,13 @@ async function getOverview(
         expenses,
         notes: {
             revenue:
-                'Gross revenue is collected from successful payments in the selected period. Each transaction contributes at most its expected amount, so partial payments add up and duplicate successful attempts do not inflate revenue.',
+                'Gross revenue is collected from successful, refunded and partially refunded payments in the selected period. Each transaction contributes at most its expected amount. Service revenue excludes the delivery fee collected for pickup bookings, which is reported separately.',
             refunds:
-                'Refunds are not tracked yet. No completed refund records exist, so refunds are reported as zero.',
+                'Refunds are tracked from payment refund records and attributed to the refund date. Net revenue is gross revenue minus refunds.',
             outstanding:
-                'Outstanding payments are a current snapshot per booking (expected amount minus successful payments), excluding cancelled and deleted bookings. It is not limited to the selected period.',
+                'Outstanding payments are a current snapshot per booking (expected amount minus successful payments, net of refunds), excluding cancelled and deleted bookings. It is not limited to the selected period.',
             profit:
-                'Net profit is net revenue minus manually recorded expenses. Expenses only include records entered by admins, so the figure is a limited view of company profitability.',
+                'Net profit is net revenue minus recorded expenses, including the DELIVERY expenses generated from pickup booking fees. The figure remains a limited view of company profitability.',
         },
     };
 }
@@ -851,6 +984,14 @@ async function createExpense(
     return toExpenseDto(expense);
 }
 
+function assertEditableExpense(expense: { bookingId: string | null; category: ExpenseCategory }): void {
+    if (expense.bookingId && expense.category === 'DELIVERY') {
+        throw new ForbiddenError(
+            'System-generated delivery expenses cannot be edited or deleted'
+        );
+    }
+}
+
 async function updateExpense(
     id: string,
     payload: UpdateExpensePayload
@@ -859,6 +1000,7 @@ async function updateExpense(
     if (!existing) {
         throw new NotFoundError('Expense not found');
     }
+    assertEditableExpense(existing);
 
     const data: Prisma.ExpenseUpdateInput = {
         ...(payload.description !== undefined && {
@@ -888,6 +1030,7 @@ async function deleteExpense(id: string): Promise<string> {
     if (!existing) {
         throw new NotFoundError('Expense not found');
     }
+    assertEditableExpense(existing);
 
     await prisma.expense.delete({ where: { id } });
     return id;

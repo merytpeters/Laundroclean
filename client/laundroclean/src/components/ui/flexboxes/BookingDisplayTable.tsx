@@ -481,6 +481,9 @@ export function BookingDetailsOverlay({
                         {capitalilzeFirstLetter(item.mappedStatus)}
                     </span></span>)}
                     <span className={styles.itemspan}><strong>Amount: </strong>{item.currency} {item.finalAmount}</span>
+                    {Number(item.deliveryFee ?? 0) > 0 && (
+                        <span className={styles.itemspan}><strong>Delivery fee{item.pickupTripType === "ROUND_TRIP" ? " (round trip)" : ""}: </strong>{item.currency} {Number(item.deliveryFee).toLocaleString()}</span>
+                    )}
                     <span>
                         {user.uiRole === "ADMIN" || user.id === item.assignedToId ? (
                             <span>
@@ -591,6 +594,9 @@ export function ClientBookingDetailsOverlay({
                         {capitalilzeFirstLetter(item.mappedStatus)}
                     </span></span>)}</span>
                     <span className={styles.itemspan}><strong>Amount: </strong>{item.currency} {item.finalAmount}</span>
+                    {Number(item.deliveryFee ?? 0) > 0 && (
+                        <span className={styles.itemspan}><strong>Delivery fee{item.pickupTripType === "ROUND_TRIP" ? " (round trip)" : ""}: </strong>{item.currency} {Number(item.deliveryFee).toLocaleString()}</span>
+                    )}
                     <span>{item.discountAmount && (
                         <span className={styles.itemspan}><strong>Discount: </strong>{item.discountAmount}</span>
                     )}

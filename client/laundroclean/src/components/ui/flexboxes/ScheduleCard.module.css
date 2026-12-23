@@ -48,7 +48,8 @@
     border: 1px solid #B3B3B3;
     padding: 1em;
     border-radius: 10px;
-    max-height: 65px;
+    /*min-height: 65px;*/
+    height: fit-content;
     font-size: smaller;
 }
 
@@ -56,6 +57,7 @@
     display: flex;
     flex-direction: column;
     width: 100%;
+    height: fit-content;
 }
 
 .icon {
@@ -65,6 +67,7 @@
     border-radius: 6px;
     align-items: center;
     width: fit-content;
+    height: 40px;
 }
 
 .icon svg {
@@ -91,8 +94,8 @@
     align-items: center;
     height: 30px;
     flex-wrap: wrap;
-    min-width: 16em;
-    max-width: 16em;
+    min-width: 10em;
+    max-width: 10em;
 }
 
 .in_progress {
@@ -206,8 +209,9 @@
 .secondrow {
     display: flex;
     padding-left: 1em;
-    padding-right: 16em;
+    padding-right: 10em;
     justify-content: space-between;
+    width: fit-content;
 }
 
 .secondinlinerow {

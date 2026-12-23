@@ -49,6 +49,7 @@ const EXPENSE_CATEGORIES: Array<{
     { value: "SUPPLIES", label: "Supplies" },
     { value: "MAINTENANCE", label: "Maintenance" },
     { value: "TRANSPORT", label: "Transport" },
+    { value: "DELIVERY", label: "Delivery" },
     { value: "STAFF", label: "Staff" },
     { value: "RENT", label: "Rent" },
     { value: "OTHER", label: "Other" },
@@ -433,7 +434,49 @@ export default function ControlPanel() {
                                     )}
                                 </strong>
                                 <span className={styles.muted}>
-                                    Refunds not tracked yet
+                                    {formatMoney(
+                                        moneyFor(
+                                            overview.financial.refunds,
+                                            primaryCurrency
+                                        ).amount,
+                                        currencySymbol
+                                    )}{" "}
+                                    refunded
+                                </span>
+                            </div>
+                            <div className={styles.summaryCard}>
+                                <span className={styles.summaryLabel}>
+                                    Service Revenue
+                                </span>
+                                <strong className={styles.summaryValue}>
+                                    {formatMoney(
+                                        moneyFor(
+                                            overview.financial.serviceRevenue,
+                                            primaryCurrency
+                                        ).amount,
+                                        currencySymbol
+                                    )}
+                                </strong>
+                                <span className={styles.muted}>
+                                    Excludes pickup delivery fees
+                                </span>
+                            </div>
+                            <div className={styles.summaryCard}>
+                                <span className={styles.summaryLabel}>
+                                    Delivery Fees Collected
+                                </span>
+                                <strong className={styles.summaryValue}>
+                                    {formatMoney(
+                                        moneyFor(
+                                            overview.financial
+                                                .deliveryFeesCollected,
+                                            primaryCurrency
+                                        ).amount,
+                                        currencySymbol
+                                    )}
+                                </strong>
+                                <span className={styles.muted}>
+                                    Pickup pass-through
                                 </span>
                             </div>
                             <div className={styles.summaryCard}>
@@ -450,7 +493,7 @@ export default function ControlPanel() {
                                     )}
                                 </strong>
                                 <span className={styles.muted}>
-                                    Admin-entered expenses only
+                                    Includes generated DELIVERY expenses
                                 </span>
                             </div>
                             <div className={styles.summaryCard}>
@@ -534,7 +577,7 @@ export default function ControlPanel() {
                             </div>
 
                             <div className={styles.breakdownCard}>
-                                <h4>Revenue by service</h4>
+                                <h4>Service revenue (excludes delivery)</h4>
                                 {serviceBreakdown.length === 0 ? (
                                     <p className={styles.breakdownEmpty}>
                                         No service revenue for this period.

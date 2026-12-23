@@ -1,5 +1,6 @@
 import prisma from '../../../config/prisma.js';
-import type { Prisma, DropOffPoint } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import type { DropOffPoint } from '@prisma/client';
 import type { DropOffPointSchema, UpdateDropoffPointSchema } from '../../../validation/location/location.validation.js';
 import DropOffPointUtils from '../dropoffPoint/dropoffpoint.utils.js';
 import { NotFoundError, ProcessingError, ValidationError, ConflictError } from '../../../middlewares/errorHandler.js';
@@ -11,12 +12,8 @@ type DropOffPointWhereUniqueInput = Prisma.DropOffPointWhereUniqueInput
 type DropOffPointUpdateInput = Prisma.DropOffPointUpdateInput;
 type DropOffPointOrderByWithAggregationInput = Prisma.DropOffPointOrderByWithAggregationInput
 
-
-const createDropoffPoint = async (input: DropOffPointInput ): Promise<DropOffPoint> => {
+const createDropoffPoint = async (input: DropOffPointInput): Promise<DropOffPoint> => {
     try {
-        if (!input) {
-            throw new ValidationError('A general name and specific address is required');
-        }
         const existingDropoffPoint = await prisma.dropOffPoint.findUnique({
             where: { name: input.name }
         });
@@ -24,7 +21,7 @@ const createDropoffPoint = async (input: DropOffPointInput ): Promise<DropOffPoi
             throw new ConflictError(`${input.name} already exist as a drop off point`);
         }
         const result = await DropOffPointUtils.getLatLonFromAddress(input.address);
-        const dropoffPoint = await prisma.dropOffPoint.create({
+        return await prisma.dropOffPoint.create({
             data: {
                 name: input.name,
                 address: input.address,
@@ -32,7 +29,6 @@ const createDropoffPoint = async (input: DropOffPointInput ): Promise<DropOffPoi
                 lng: result?.lon ?? null,
             }
         });
-        return dropoffPoint;
     } catch (error) {
         if (error instanceof ConflictError || error instanceof ValidationError) {
             throw error;
@@ -41,38 +37,34 @@ const createDropoffPoint = async (input: DropOffPointInput ): Promise<DropOffPoi
     }
 };
 
-const updateDropoffPoint = async (input:  UpdateDropoffPointInput, where: DropOffPointWhereUniqueInput): Promise<DropOffPoint> => {
+const updateDropoffPoint = async (input: UpdateDropoffPointInput, where: DropOffPointWhereUniqueInput): Promise<DropOffPoint> => {
     try {
-        const dropoffPoint = await prisma.dropOffPoint.findUnique({
-            where,
-        });
+        const dropoffPoint = await prisma.dropOffPoint.findUnique({ where });
+        if (!dropoffPoint) throw new NotFoundError('Dropoff point not found');
 
-        if (!dropoffPoint) {
-            throw new NotFoundError('Dropoff point not found');
+        if (input.name && input.name !== dropoffPoint.name) {
+            const conflict = await prisma.dropOffPoint.findUnique({ where: { name: input.name } });
+            if (conflict) throw new ConflictError(`${input.name} already exist as a drop off point`);
         }
-        if (!input) {
-            throw new ValidationError('At least one field should be filled');
-        }
+
         const updateData: DropOffPointUpdateInput = {};
         if (input.name !== undefined) updateData.name = input.name;
         if (input.address !== undefined) {
             updateData.address = input.address;
-
             const result = await DropOffPointUtils.getLatLonFromAddress(input.address);
             if (result) {
-                updateData.lat = result?.lat;
+                updateData.lat = result.lat;
                 updateData.lng = result.lon;
             }
         }
 
-        const updateddropoffpoint = await prisma.dropOffPoint.update({
-            where,
-            data: updateData
-        });
-        return updateddropoffpoint;
+        return await prisma.dropOffPoint.update({ where, data: updateData });
     } catch (error) {
-        if (error instanceof NotFoundError || error instanceof ValidationError) {
+        if (error instanceof NotFoundError || error instanceof ValidationError || error instanceof ConflictError) {
             throw error;
+        }
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+            throw new ConflictError('Dropoff point name already exists');
         }
         throw new ProcessingError('Cannot update dropoff point at this time');
     }
@@ -84,42 +76,41 @@ const getDropoffPoint = async (
     isAdmin: boolean = false
 ): Promise<DropOffPoint> => {
     const isActiveFilter = isAdmin ? params.isActive : true;
-
-    const findWhereInput: any = typeof where === 'string' ? { id: where } : { ...where };
-    if (typeof isActiveFilter === 'boolean') findWhereInput.isActive = isActiveFilter;
-
-    const dropoffpoint = await prisma.dropOffPoint.findFirst({ where: findWhereInput });
-
+    const baseWhere: Prisma.DropOffPointWhereInput = typeof where === 'string' ? { id: where } : { ...(where as Prisma.DropOffPointWhereInput) };
+    const dropoffpoint = await prisma.dropOffPoint.findFirst({
+        where: {
+            ...baseWhere,
+            ...(typeof isActiveFilter === 'boolean' ? { isActive: isActiveFilter } : {}),
+        },
+    });
     if (!dropoffpoint) throw new NotFoundError('Dropoff point not found.');
-
     return dropoffpoint;
 };
 
-// list by isActive, search, 
 const listDropoffPoints = async (
     where: DropOffPointOrderByWithAggregationInput = {},
     params: { page?: number; limit?: number; isActive?: boolean; search?: string; } = {},
     isAdmin: boolean = false,
 ) => {
-
-    const paginationInput: Record<string, any> = {};
+    const paginationInput: Record<string, unknown> = {};
     if (params.page !== undefined) paginationInput.page = params.page;
     if (params.limit !== undefined) paginationInput.limit = params.limit;
     if (params.search !== undefined) paginationInput.search = params.search;
-    
     const { page, limit, skip } = getPagination(paginationInput);
 
-    if (!isAdmin) {
-        params.isActive = true;
-    }
-
-    const whereInput: any = {};
+    if (!isAdmin) params.isActive = true;
+    const whereInput: Prisma.DropOffPointWhereInput = {};
     if (params.isActive !== undefined) whereInput.isActive = params.isActive;
 
     if (params.search) {
-        whereInput.OR = [
-            { id: { contains: params.search } },
-        ];
+        const q = params.search.trim();
+        if (q) {
+            whereInput.OR = [
+                { id: { contains: q, mode: 'insensitive' } },
+                { name: { contains: q, mode: 'insensitive' } },
+                { address: { contains: q, mode: 'insensitive' } },
+            ];
+        }
     }
 
     const [total, dropoffPoints] = await Promise.all([
@@ -128,7 +119,7 @@ const listDropoffPoints = async (
             where: whereInput,
             skip,
             take: limit,
-            orderBy: where
+            orderBy: Object.keys(where).length ? where : { name: 'asc' }
         })
     ]);
 
@@ -138,21 +129,10 @@ const listDropoffPoints = async (
 const makeInactive = async (where: DropOffPointWhereUniqueInput): Promise<DropOffPoint> => {
     try {
         const dropoffPoint = await prisma.dropOffPoint.findUnique({ where });
-        
-        if (!dropoffPoint) {
-            throw new NotFoundError('Dropoff point not found');
-        }
-        
-        const updated = await prisma.dropOffPoint.update({
-            where,
-            data: { isActive: false }
-        });
-        
-        return updated;
+        if (!dropoffPoint) throw new NotFoundError('Dropoff point not found');
+        return await prisma.dropOffPoint.update({ where, data: { isActive: false } });
     } catch (error) {
-        if (error instanceof NotFoundError) {
-            throw error;
-        }
+        if (error instanceof NotFoundError) throw error;
         throw new ProcessingError('Cannot make dropoff point inactive at this time');
     }
 };
@@ -160,25 +140,13 @@ const makeInactive = async (where: DropOffPointWhereUniqueInput): Promise<DropOf
 const makeActive = async (where: DropOffPointWhereUniqueInput): Promise<DropOffPoint> => {
     try {
         const dropoffPoint = await prisma.dropOffPoint.findUnique({ where });
-        
-        if (!dropoffPoint) {
-            throw new NotFoundError('Dropoff point not found');
-        }
-        
-        const updated = await prisma.dropOffPoint.update({
-            where,
-            data: { isActive: true }
-        });
-        
-        return updated;
+        if (!dropoffPoint) throw new NotFoundError('Dropoff point not found');
+        return await prisma.dropOffPoint.update({ where, data: { isActive: true } });
     } catch (error) {
-        if (error instanceof NotFoundError) {
-            throw error;
-        }
+        if (error instanceof NotFoundError) throw error;
         throw new ProcessingError('Cannot make dropoff point active at this time');
     }
 };
-
 
 export default {
     createDropoffPoint,
