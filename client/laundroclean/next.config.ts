@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   },
 
   async rewrites() {
-    const backendUrl = process.env.SERVER_API_URL;
+    const backendUrl = process.env.SERVER_API_URL || process.env.SERVER_API_URL_PREVIEW;
 
     if (!backendUrl) {
       throw new Error("SERVER_API_URL environment variable is not configured");
